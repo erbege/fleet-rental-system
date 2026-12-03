@@ -150,6 +150,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/rentals/{rental}/invoices', [RentalController::class, 'issueInvoice']);
         });
         Route::middleware('permission:rentals.complete|finance.verify')->group(function () {
+            Route::post('/rentals/process-billing', [RentalController::class, 'processRecurringBilling']);
             Route::post('/rentals/{rental}/reconcile-deposit', [RentalController::class, 'reconcileDeposit']);
             Route::post('/rentals/{rental}/generate-next-invoice', [RentalController::class, 'generateNextInvoice']);
         });

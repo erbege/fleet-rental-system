@@ -339,4 +339,32 @@ class PostpaidAndRecurringBillingTest extends TestCase
         $this->assertGreaterThan(400000, (float) $proRataInvoice->total_amount);
         $this->assertLessThan(600000, (float) $proRataInvoice->total_amount);
     }
+
+    public function test_demo_seeder_is_idempotent_and_process_billing_endpoint_simulates_cron(): void
+    {
+        $owner = $this->makeUser('owner');
+        $this->makeVehicle(['plate_number' => 'B 1111 DM']);
+        $this->makeVehicle(['plate_number' => 'B 2222 DM']);
+        $this->makeVehicle(['plate_number' => 'B 3333 DM']);
+        $this->makeVehicle(['plate_number' => 'B 4444 DM']);
+        $this->makeVehicle(['plate_number' => 'B 5555 DM']);
+
+        $this->seed(\Database\Seeders\BillingAndReportsDemoSeeder::class);
+        $this->seed(\Database\Seeders\BillingAndReportsDemoSeeder::class);
+
+        $this->assertEquals(1, Rental::where('rental_code', 'RNT-DEMO-YR01')->count());
+        $yr1 = Rental::where('rental_code', 'RNT-DEMO-YR01')->firstOrFail();
+        $this->assertEquals(3, $yr1->billing_issued_periods);
+
+        // Trigger simulation endpoint as of today -> Period #4 should be emitted immediately
+        $simRes = $this->actingAs($owner, 'sanctum')->postJson('/api/v1/rentals/process-billing', [
+            'as_of' => now()->toIso8601String(),
+        ]);
+        $simRes->assertStatus(200);
+        $this->assertEquals(1, $simRes->json('summary.invoices_issued'));
+        $this->assertDatabaseHas('security_audit_logs', ['action' => 'RECURRING_BILLING_SIMULATED']);
+
+        $yr1->refresh();
+        $this->assertEquals(4, $yr1->billing_issued_periods);
+    }
 }

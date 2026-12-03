@@ -946,6 +946,23 @@ export function generateNextRentalInvoice(rentalId: number) {
   return api.post<{ data: RentalInvoice; rental: Rental }>(`/rentals/${rentalId}/generate-next-invoice`);
 }
 
+export interface ProcessRecurringBillingResponse {
+  as_of: string;
+  summary: {
+    rentals_processed: number;
+    invoices_issued: number;
+    overdue_marked: number;
+    issued_invoice_numbers: string[];
+  };
+}
+
+export function runRecurringBillingCron(asOf?: string) {
+  return api.post<ProcessRecurringBillingResponse>(
+    '/rentals/process-billing',
+    asOf ? { as_of: asOf } : {}
+  );
+}
+
 export interface ReportFilterParams {
   start_date?: string;
   end_date?: string;

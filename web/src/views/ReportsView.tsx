@@ -10,6 +10,7 @@ import {
   Gauge,
   Loader2,
   Printer,
+  RefreshCw,
   ShieldAlert,
   TrendingUp,
   Wallet,
@@ -21,8 +22,10 @@ import {
   fetchFleetUtilizationReport,
   fetchOperationsRiskReport,
   fetchReceivablesEscrowReport,
+  hasAnyPermission,
   hasPermission,
   payRentalInvoice,
+  runRecurringBillingCron,
   type Garage,
   type ReportExecutiveResponse,
   type ReportFilterParams,
@@ -33,6 +36,7 @@ import {
 } from '../lib/api';
 import { StatusChip } from '../components/StatusChip';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
+import { IdDateInput } from '../components/DateInput';
 import { formatAuditDate } from '../lib/formatDate';
 
 interface ReportsViewProps {
@@ -68,6 +72,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
   const authUser = { role: userRole, permissions: userPermissions };
   const canExport = hasPermission(authUser, 'reports.export');
   const canPayInvoice = hasPermission(authUser, 'rentals.create');
+  const canRunCron = hasAnyPermission(authUser, ['rentals.complete', 'finance.verify']);
 
   const [activeTab, setActiveTab] = useState<ReportTab>('executive');
   const [startDate, setStartDate] = useState(() => {
@@ -84,6 +89,9 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [payingId, setPayingId] = useState<number | null>(null);
+  const [simDate, setSimDate] = useState(() => toYmd(new Date()));
+  const [runningCron, setRunningCron] = useState(false);
+  const [cronResultMsg, setCronResultMsg] = useState('');
 
   const [executive, setExecutive] = useState<ReportExecutiveResponse | null>(null);
   const [utilization, setUtilization] = useState<ReportFleetUtilizationResponse | null>(null);
@@ -179,6 +187,28 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
     }
   };
 
+  const handleRunCronSimulation = async (overrideAsOf?: string) => {
+    if (!canRunCron || runningCron) return;
+    setRunningCron(true);
+    setCronResultMsg('');
+    try {
+      const targetDate = overrideAsOf ?? (simDate ? `${simDate}T23:59:59` : undefined);
+      const res = await runRecurringBillingCron(targetDate);
+      const s = res.data.summary;
+      const list =
+        s.issued_invoice_numbers.length > 0
+          ? ` (${s.issued_invoice_numbers.join(', ')})`
+          : '';
+      setCronResultMsg(
+        `Cron selesai per ${formatAuditDate(res.data.as_of)}: ${s.rentals_processed} kontrak diperiksa, ${s.invoices_issued} invoice baru terbit${list}, ${s.overdue_marked} invoice ditandai overdue.`
+      );
+      await loadTab();
+      onRefresh?.();
+    } finally {
+      setRunningCron(false);
+    }
+  };
+
   const utilPager = useClientPagination(utilization?.vehicles ?? [], 10);
   const arPager = useClientPagination(receivables?.overdue_invoices ?? [], 10);
 
@@ -244,19 +274,17 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
 
         <div>
           <label className="label-caps mb-1 block text-[10px] text-on-surface-variant">Mulai</label>
-          <input
-            type="date"
+          <IdDateInput
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={setStartDate}
             className="h-8 rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs"
           />
         </div>
         <div>
           <label className="label-caps mb-1 block text-[10px] text-on-surface-variant">Sampai</label>
-          <input
-            type="date"
+          <IdDateInput
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            onChange={setEndDate}
             className="h-8 rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs"
           />
         </div>
@@ -776,11 +804,57 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
 
           {/* Upcoming Recurring Monthly Invoices */}
           <div className="overflow-hidden rounded-lg border border-surface-container bg-surface-container-lowest">
-            <div className="border-b border-surface-container bg-surface-container-low px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container bg-surface-container-low px-4 py-3">
               <h2 className="label-caps text-on-surface-variant">
                 Jadwal Penerbitan Invoice Bulanan Kontrak Tahunan ({receivables.recurring_schedule_upcoming.length})
               </h2>
+              {canRunCron && (
+                <div className="no-print flex flex-wrap items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date();
+                      d.setMonth(d.getMonth() + 1);
+                      setSimDate(toYmd(d));
+                    }}
+                    className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-[11px] font-semibold text-on-surface hover:border-secondary"
+                  >
+                    +1 Bln
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date();
+                      d.setMonth(d.getMonth() + 3);
+                      setSimDate(toYmd(d));
+                    }}
+                    className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-[11px] font-semibold text-on-surface hover:border-secondary"
+                  >
+                    +3 Bln
+                  </button>
+                  <IdDateInput
+                    value={simDate}
+                    onChange={setSimDate}
+                    title="Tanggal Simulasi Cron"
+                    className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={runningCron}
+                    onClick={() => handleRunCronSimulation()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded bg-primary-slate px-3 text-xs font-semibold text-white hover:bg-primary-container disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${runningCron ? 'animate-spin' : ''}`} />
+                    {runningCron ? 'Menjalankan...' : 'Jalankan / Simulasi Cron'}
+                  </button>
+                </div>
+              )}
             </div>
+            {cronResultMsg && (
+              <div className="border-b border-surface-container bg-[#ECFDF5] px-4 py-2 text-xs font-medium text-[#009668]">
+                {cronResultMsg}
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-surface-container bg-surface-container-low/50">

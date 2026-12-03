@@ -4,6 +4,7 @@ import { api, type ActivityLogEntry } from '../lib/api';
 import { StatusChip } from '../components/StatusChip';
 import { PaginationBar } from '../components/PaginationBar';
 import { TableSearchInput } from '../components/TableSearchInput';
+import { IdDateInput } from '../components/DateInput';
 import { formatAuditDateTime } from '../lib/formatDate';
 
 interface AuditLogsViewProps {
@@ -137,21 +138,19 @@ export function AuditLogsView({ searchQuery = '' }: AuditLogsViewProps) {
 
         <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
           <span>Dari:</span>
-          <input
-            type="date"
+          <IdDateInput
             value={dateFrom}
-            onChange={(e) => {
-              setDateFrom(e.target.value);
+            onChange={(val) => {
+              setDateFrom(val);
               setPage(1);
             }}
             className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs text-on-surface"
           />
           <span>s/d</span>
-          <input
-            type="date"
+          <IdDateInput
             value={dateTo}
-            onChange={(e) => {
-              setDateTo(e.target.value);
+            onChange={(val) => {
+              setDateTo(val);
               setPage(1);
             }}
             className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs text-on-surface"

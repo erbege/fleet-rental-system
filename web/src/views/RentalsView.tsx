@@ -31,6 +31,7 @@ import {
 import { StatusChip } from '../components/StatusChip';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
+import { IdDateInput, IdDateTimeInput } from '../components/DateInput';
 import { getRentalOverdueInfo } from '../lib/fleetAlerts';
 import { formatAuditDate, formatAuditDateTime } from '../lib/formatDate';
 
@@ -484,22 +485,20 @@ export function RentalsView({
               <option value="self_drive">Lepas Kunci</option>
               <option value="with_driver">Dengan Sopir</option>
             </select>
-            <input
-              type="date"
+            <IdDateInput
               value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value);
+              onChange={(val) => {
+                setDateFrom(val);
                 rentalPager.setPage(1);
               }}
               title="Mulai Tanggal"
               className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs text-on-surface"
             />
             <span className="text-xs text-on-surface-variant">s/d</span>
-            <input
-              type="date"
+            <IdDateInput
               value={dateTo}
-              onChange={(e) => {
-                setDateTo(e.target.value);
+              onChange={(val) => {
+                setDateTo(val);
                 rentalPager.setPage(1);
               }}
               title="Sampai Tanggal"
@@ -1630,10 +1629,10 @@ export function RentalsView({
                   <label className="label-caps mb-1 block text-on-surface-variant">
                     Tanggal Mulai Sewa (Booking)
                   </label>
-                  <input
-                    type="datetime-local"
+                  <IdDateTimeInput
                     value={edStartDate}
-                    onChange={(e) => setEdStartDate(e.target.value)}
+                    onChange={setEdStartDate}
+                    wrapperClassName="w-full"
                     className="h-9 w-full rounded border border-outline-variant bg-surface-container-low px-2.5 font-telemetry text-xs text-on-surface"
                   />
                 </div>
@@ -1642,10 +1641,10 @@ export function RentalsView({
                 <label className="label-caps mb-1 block text-on-surface-variant">
                   Tanggal Selesai Sewa
                 </label>
-                <input
-                  type="datetime-local"
+                <IdDateTimeInput
                   value={edEndDate}
-                  onChange={(e) => setEdEndDate(e.target.value)}
+                  onChange={setEdEndDate}
+                  wrapperClassName="w-full"
                   className="h-9 w-full rounded border border-outline-variant bg-surface-container-low px-2.5 font-telemetry text-xs text-on-surface"
                 />
               </div>

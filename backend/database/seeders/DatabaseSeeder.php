@@ -959,5 +959,7 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        $this->call(BillingAndReportsDemoSeeder::class);
     }
 }

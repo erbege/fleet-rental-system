@@ -1117,6 +1117,29 @@ class RentalController extends Controller
         ], 201);
     }
 
+    public function processRecurringBilling(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'as_of' => ['nullable', 'date'],
+        ]);
+
+        $asOf = ! empty($validated['as_of']) ? Carbon::parse($validated['as_of']) : now();
+        $summary = RecurringInvoiceService::processScheduledBilling($asOf);
+
+        AuditLogger::log(
+            action: 'RECURRING_BILLING_SIMULATED',
+            reason: "Executed recurring billing batch as of {$asOf->toDateTimeString()} ({$summary['invoices_issued']} issued, {$summary['overdue_marked']} marked overdue)",
+            userId: $request->user()->id,
+            after: array_merge(['as_of' => $asOf->toIso8601String()], $summary),
+            request: $request,
+        );
+
+        return response()->json([
+            'as_of' => $asOf->toIso8601String(),
+            'summary' => $summary,
+        ]);
+    }
+
     public function payInvoice(Request $request, RentalInvoice $invoice): JsonResponse
     {
         $validated = $request->validate([

@@ -33,6 +33,7 @@ import { ImageUploadField } from '../components/ImageUploadField';
 import { ArchivedRestoreModal, useArchivedRestore } from '../components/ArchivedRestoreModal';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
+import { IdDateInput } from '../components/DateInput';
 import { formatAuditDate, formatAuditDateTime } from '../lib/formatDate';
 
 interface MasterOpsViewProps {
@@ -1813,19 +1814,19 @@ export function MasterOpsView({
                     </option>
                   ))}
               </select>
-              <input
-                type="date"
+              <IdDateInput
                 value={perStart}
-                onChange={(e) => setPerStart(e.target.value)}
+                onChange={setPerStart}
                 required
-                className="h-9 rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs text-on-surface"
+                wrapperClassName="w-full"
+                className="h-9 w-full rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs text-on-surface"
               />
-              <input
-                type="date"
+              <IdDateInput
                 value={perEnd}
-                onChange={(e) => setPerEnd(e.target.value)}
+                onChange={setPerEnd}
                 required
-                className="h-9 rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs text-on-surface"
+                wrapperClassName="w-full"
+                className="h-9 w-full rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs text-on-surface"
               />
               <input
                 type="number"

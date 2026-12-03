@@ -22,6 +22,7 @@ import { StatusChip } from '../components/StatusChip';
 import { ImageUploadField } from '../components/ImageUploadField';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
+import { IdDateInput, IdDateTimeInput } from '../components/DateInput';
 import { formatAuditDateTime, formatDurationGap, toLocalDateTimeInput } from '../lib/formatDate';
 
 interface GarageViewProps {
@@ -531,12 +532,12 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                 </>
               )}
 
-              <input
-                type="datetime-local"
+              <IdDateTimeInput
                 value={insInspectedAt}
-                onChange={(e) => setInsInspectedAt(e.target.value)}
+                onChange={setInsInspectedAt}
                 title="Tanggal & Jam Inspeksi"
-                className="h-9 rounded border border-outline-variant px-2 font-telemetry text-xs"
+                wrapperClassName="w-full"
+                className="h-9 w-full rounded border border-outline-variant px-2 font-telemetry text-xs"
               />
 
               <input
@@ -593,22 +594,20 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                   <option value="pass">PASS</option>
                   <option value="needs_repair">NEEDS REPAIR</option>
                 </select>
-                <input
-                  type="date"
+                <IdDateInput
                   value={insDateFrom}
-                  onChange={(e) => {
-                    setInsDateFrom(e.target.value);
+                  onChange={(val) => {
+                    setInsDateFrom(val);
                     inspectionPager.setPage(1);
                   }}
                   title="Dari Tanggal"
                   className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs text-on-surface"
                 />
                 <span className="text-xs text-on-surface-variant">s/d</span>
-                <input
-                  type="date"
+                <IdDateInput
                   value={insDateTo}
-                  onChange={(e) => {
-                    setInsDateTo(e.target.value);
+                  onChange={(val) => {
+                    setInsDateTo(val);
                     inspectionPager.setPage(1);
                   }}
                   title="Sampai Tanggal"
@@ -783,12 +782,12 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                 placeholder="Estimasi Biaya (Rp)"
                 className="h-9 rounded border border-outline-variant px-2.5 font-telemetry text-xs"
               />
-              <input
-                type="datetime-local"
+              <IdDateTimeInput
                 value={newWoWorkDate}
-                onChange={(e) => setNewWoWorkDate(e.target.value)}
+                onChange={setNewWoWorkDate}
                 title="Tanggal Masuk / Pekerjaan Bengkel"
-                className="h-9 rounded border border-outline-variant px-2.5 font-telemetry text-xs"
+                wrapperClassName="w-full"
+                className="h-9 w-full rounded border border-outline-variant px-2.5 font-telemetry text-xs"
               />
               <input
                 type="text"
@@ -832,22 +831,20 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
                 </select>
-                <input
-                  type="date"
+                <IdDateInput
                   value={woDateFrom}
-                  onChange={(e) => {
-                    setWoDateFrom(e.target.value);
+                  onChange={(val) => {
+                    setWoDateFrom(val);
                     workOrderPager.setPage(1);
                   }}
                   title="Dari Tanggal"
                   className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs text-on-surface"
                 />
                 <span className="text-xs text-on-surface-variant">s/d</span>
-                <input
-                  type="date"
+                <IdDateInput
                   value={woDateTo}
-                  onChange={(e) => {
-                    setWoDateTo(e.target.value);
+                  onChange={(val) => {
+                    setWoDateTo(val);
                     workOrderPager.setPage(1);
                   }}
                   title="Sampai Tanggal"

@@ -24,6 +24,7 @@ import {
 } from '../lib/api';
 import { ActivateBookingModal } from '../components/ActivateBookingModal';
 import { PrintableReceiptModal } from '../components/PrintableReceipt';
+import { IdDateTimeInput } from '../components/DateInput';
 import { StatusChip } from '../components/StatusChip';
 import { formatAuditDateTime } from '../lib/formatDate';
 
@@ -591,11 +592,11 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                     <label className="label-caps mb-1 block text-secondary">
                       Jadwal Mulai Sewa (H+1 / H+3)
                     </label>
-                    <input
-                      type="datetime-local"
+                    <IdDateTimeInput
                       value={scheduledStart}
-                      onChange={(e) => setScheduledStart(e.target.value)}
+                      onChange={setScheduledStart}
                       required
+                      wrapperClassName="w-full"
                       className="h-9 w-full rounded border border-outline-variant bg-surface-container-lowest px-2.5 font-telemetry text-xs text-on-surface"
                     />
                   </div>

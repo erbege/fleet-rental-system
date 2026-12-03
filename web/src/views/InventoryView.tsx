@@ -6,6 +6,7 @@ import { ImageUploadField } from '../components/ImageUploadField';
 import { ArchivedRestoreModal, useArchivedRestore } from '../components/ArchivedRestoreModal';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
+import { IdDateInput } from '../components/DateInput';
 import { getStnkStatus } from '../lib/fleetAlerts';
 
 interface InventoryViewProps {
@@ -364,12 +365,12 @@ export function InventoryView({
             onChange={(e) => setEngineNumber(e.target.value)}
             className="h-9 rounded border border-outline-variant px-2.5 font-telemetry text-xs"
           />
-          <input
-            type="date"
+          <IdDateInput
             title="Masa Berlaku STNK"
             value={stnkExpiry}
-            onChange={(e) => setStnkExpiry(e.target.value)}
-            className="h-9 rounded border border-outline-variant px-2.5 font-telemetry text-xs"
+            onChange={setStnkExpiry}
+            wrapperClassName="w-full"
+            className="h-9 w-full rounded border border-outline-variant px-2.5 font-telemetry text-xs"
           />
 
           <input

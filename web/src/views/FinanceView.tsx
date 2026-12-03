@@ -15,6 +15,7 @@ import { StatusChip } from '../components/StatusChip';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
 import { UnitProfitabilityAuditModal } from '../components/UnitProfitabilityAuditModal';
+import { IdDateInput } from '../components/DateInput';
 import { formatAuditDateTime } from '../lib/formatDate';
 
 interface FinanceViewProps {
@@ -330,21 +331,19 @@ export function FinanceView({
       {/* Period Date Filter Toolbar */}
       <div className="no-print flex flex-wrap items-center gap-2.5 rounded-lg border border-surface-container bg-surface-container-lowest px-4 py-2.5 text-xs">
         <span className="label-caps text-on-surface-variant">Filter Periode Laporan:</span>
-        <input
-          type="date"
+        <IdDateInput
           value={startDate}
-          onChange={(e) => {
-            setStartDate(e.target.value);
+          onChange={(val) => {
+            setStartDate(val);
             trxPager.setPage(1);
           }}
           className="h-8 rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs text-on-surface"
         />
         <span className="text-on-surface-variant">s/d</span>
-        <input
-          type="date"
+        <IdDateInput
           value={endDate}
-          onChange={(e) => {
-            setEndDate(e.target.value);
+          onChange={(val) => {
+            setEndDate(val);
             trxPager.setPage(1);
           }}
           className="h-8 rounded border border-outline-variant bg-surface-container-low px-2 font-telemetry text-xs text-on-surface"
