@@ -946,6 +946,196 @@ export function generateNextRentalInvoice(rentalId: number) {
   return api.post<{ data: RentalInvoice; rental: Rental }>(`/rentals/${rentalId}/generate-next-invoice`);
 }
 
+export interface ReportFilterParams {
+  start_date?: string;
+  end_date?: string;
+  as_of_date?: string;
+  garage_id?: number | '';
+  service_package?: string;
+  billing_cycle?: string;
+}
+
+export interface ReportExecutiveResponse {
+  period: { start_date: string; end_date: string };
+  kpis: {
+    realized_income: number;
+    realized_expense: number;
+    net_profit: number;
+    profit_margin_pct: number;
+    outstanding_receivables: number;
+    postpaid_draft_pipeline: number;
+    escrow_held_balance: number;
+    active_annual_mrr: number;
+    scoped_rental_count: number;
+  };
+  cashflow_trend: Array<{
+    period: string;
+    label: string;
+    income: number;
+    expense: number;
+    net_profit: number;
+  }>;
+  revenue_by_package: Array<{
+    service_package: string;
+    contract_count: number;
+    contract_value: number;
+    collected_amount: number;
+  }>;
+  revenue_by_billing_cycle: Array<{
+    billing_cycle: string;
+    contract_count: number;
+    contract_value: number;
+    total_billed: number;
+    total_paid: number;
+    outstanding: number;
+  }>;
+  insights: Array<{
+    severity: 'critical' | 'warning' | 'info';
+    title: string;
+    description: string;
+    action_path: string;
+    action_label: string;
+  }>;
+}
+
+export interface ReportFleetUtilizationResponse {
+  period: { start_date: string; end_date: string; calendar_days: number };
+  summary: {
+    vehicle_count: number;
+    avg_utilization_pct: number;
+    avg_revpav: number;
+    high_cost_units: number;
+  };
+  vehicles: Array<{
+    vehicle_id: number;
+    plate_number: string;
+    brand: string;
+    model: string;
+    status: string;
+    rented_days: number;
+    maintenance_days: number;
+    idle_days: number;
+    utilization_pct: number;
+    revenue: number;
+    maintenance_cost: number;
+    total_expense: number;
+    net_roi: number;
+    revpav: number;
+    cost_to_income_pct: number;
+    work_order_count: number;
+    incident_count: number;
+    health_status: 'optimal' | 'high_cost' | 'underutilized' | 'normal';
+  }>;
+}
+
+export interface ReportReceivablesEscrowResponse {
+  as_of_date: string;
+  ar_aging: {
+    not_due: { count: number; amount: number };
+    days_1_7: { count: number; amount: number };
+    days_8_30: { count: number; amount: number };
+    over_30: { count: number; amount: number };
+  };
+  postpaid_collection_rate_pct: number;
+  postpaid_draft_count: number;
+  postpaid_draft_amount: number;
+  overdue_invoices: Array<{
+    invoice_id: number;
+    invoice_number: string;
+    invoice_type: string;
+    period_sequence: number | null;
+    rental_id: number;
+    rental_code: string;
+    customer_name: string;
+    billing_cycle: string;
+    due_date: string;
+    days_overdue: number;
+    total_amount: number;
+    paid_amount: number;
+    remaining_due: number;
+    status: string;
+  }>;
+  recurring_schedule_upcoming: Array<{
+    rental_id: number;
+    rental_code: string;
+    customer_name: string;
+    plate_number: string;
+    issued_periods: number;
+    total_periods: number;
+    monthly_recurring_amount: number;
+    monthly_billing_timing: string;
+    next_billing_at: string;
+  }>;
+  escrow_summary: {
+    held_amount: number;
+    awaiting_reconciliation_count: number;
+    total_applied: number;
+    total_refunded: number;
+    total_forfeited: number;
+    avg_reconcile_hours: number;
+  };
+}
+
+export interface ReportOperationsRiskResponse {
+  period: { start_date: string; end_date: string };
+  driver_settlement: {
+    total_allocated: number;
+    total_spent: number;
+    cash_returned: number;
+    cash_reimbursed: number;
+    unsettled_advances: number;
+    payout_paid_total: number;
+    payout_pending_count: number;
+    expenses_by_category: Array<{ category: string; amount: number; count: number }>;
+  };
+  telemetry_alerts: Array<{ type: string; total: number; unresolved: number }>;
+  operational_rates: {
+    total_rentals: number;
+    completed_rentals: number;
+    cancelled_rentals: number;
+    cancellation_rate_pct: number;
+    late_returns: number;
+    late_return_rate_pct: number;
+    incident_count: number;
+  };
+  top_risk_units: Array<{
+    vehicle_id: number;
+    plate_number: string;
+    vehicle_name: string;
+    alert_count: number;
+    unresolved_alerts: number;
+    incident_count: number;
+    late_return_count: number;
+    risk_score: number;
+  }>;
+}
+
+export function fetchExecutiveReport(params: ReportFilterParams) {
+  return api.get<ReportExecutiveResponse>('/reports/executive', { params });
+}
+
+export function fetchFleetUtilizationReport(params: ReportFilterParams) {
+  return api.get<ReportFleetUtilizationResponse>('/reports/fleet-utilization', { params });
+}
+
+export function fetchReceivablesEscrowReport(params: ReportFilterParams) {
+  return api.get<ReportReceivablesEscrowResponse>('/reports/receivables-escrow', { params });
+}
+
+export function fetchOperationsRiskReport(params: ReportFilterParams) {
+  return api.get<ReportOperationsRiskResponse>('/reports/operations-risk', { params });
+}
+
+export function exportAnalyticsCsv(
+  section: 'executive' | 'utilization' | 'ar_aging' | 'operations',
+  params: ReportFilterParams
+) {
+  return api.get('/reports/export', {
+    params: { section, ...params },
+    responseType: 'blob',
+  });
+}
+
 
 
 

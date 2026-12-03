@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeDollarSign,
+  BarChart3,
   Car,
   ChevronLeft,
   ChevronRight,
@@ -60,6 +61,7 @@ export function Sidebar({
   const canViewGarage = hasPermission(user, 'vehicles.transition');
   const canViewMasterOps = hasPermission(user, 'master_ops.view');
   const canViewFinance = hasPermission(user, 'finance.view');
+  const canViewReports = hasPermission(user, 'reports.view');
   const canViewAudit = hasPermission(user, 'audit.view');
 
   const navItems: Array<{
@@ -76,6 +78,7 @@ export function Sidebar({
     { path: '/rentals', label: 'Kontrak Sewa', icon: FileText, visible: true },
     { path: '/master-ops', label: 'Supir, Tarif & Uang Jalan', icon: BadgeDollarSign, visible: canViewMasterOps },
     { path: '/finance', label: 'Keuangan & Profit', icon: Wallet, visible: canViewFinance },
+    { path: '/reports', label: 'Laporan & Insight', icon: BarChart3, visible: canViewReports },
     { path: '/audit', label: 'Audit & Activity Log', icon: ShieldCheck, visible: canViewAudit },
   ];
 

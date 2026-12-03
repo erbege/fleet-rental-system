@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\OfflineSyncController;
 use App\Http\Controllers\Api\V1\OperationalWalletController;
 use App\Http\Controllers\Api\V1\RatePlanController;
 use App\Http\Controllers\Api\V1\RentalController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\TelemetryController;
 use App\Http\Controllers\Api\V1\TripAdvanceController;
 use App\Http\Controllers\Api\V1\UploadController;
@@ -187,6 +188,17 @@ Route::prefix('v1')->group(function () {
         });
         Route::middleware('permission:finance.void')->group(function () {
             Route::post('/finance/transactions/{transaction}/void', [FinanceController::class, 'voidTransaction']);
+        });
+
+        // Dedicated Cross-Module Reporting & Business Insights
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/reports/executive', [ReportController::class, 'executive']);
+            Route::get('/reports/fleet-utilization', [ReportController::class, 'fleetUtilization']);
+            Route::get('/reports/receivables-escrow', [ReportController::class, 'receivablesEscrow']);
+            Route::get('/reports/operations-risk', [ReportController::class, 'operationsRisk']);
+        });
+        Route::middleware('permission:reports.export')->group(function () {
+            Route::get('/reports/export', [ReportController::class, 'export']);
         });
 
         // Audit Trail & Administration

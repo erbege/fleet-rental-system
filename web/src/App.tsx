@@ -36,6 +36,9 @@ const RentalsView = lazy(() =>
 const FinanceView = lazy(() =>
   import('./views/FinanceView').then((m) => ({ default: m.FinanceView }))
 );
+const ReportsView = lazy(() =>
+  import('./views/ReportsView').then((m) => ({ default: m.ReportsView }))
+);
 const AuditLogsView = lazy(() =>
   import('./views/AuditLogsView').then((m) => ({ default: m.AuditLogsView }))
 );
@@ -351,6 +354,18 @@ export function App() {
                       userRole={user.role}
                       userPermissions={user.permissions}
                       searchQuery={searchQuery}
+                      onRefresh={() => loadData(user)}
+                    />
+                  }
+                />
+              )}
+              {hasPermission(user, 'reports.view') && (
+                <Route
+                  path="/reports"
+                  element={
+                    <ReportsView
+                      userRole={user.role}
+                      userPermissions={user.permissions}
                       onRefresh={() => loadData(user)}
                     />
                   }
