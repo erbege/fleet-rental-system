@@ -1,0 +1,437 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CompanySetting;
+use App\Models\FinancialTransaction;
+use App\Models\Rental;
+use App\Models\RentalInvoice;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class RecurringInvoiceService
+{
+    /**
+     * Compute initial schedule fields when creating a recurring monthly contract (e.g. yearly contract billed monthly).
+     *
+     * @return array{
+     *   auto_monthly_billing: bool,
+     *   monthly_billing_timing: string,
+     *   billing_anchor_day: int|null,
+     *   billing_total_periods: int,
+     *   billing_issued_periods: int,
+     *   monthly_recurring_amount: float,
+     *   next_billing_at: Carbon|null
+     * }
+     */
+    public static function initializeScheduleFields(
+        string $billingCycle,
+        string $durationUnit,
+        int $durationValue,
+        float $totalAmount,
+        CarbonInterface $startDate,
+        bool $isReserved,
+        ?bool $autoMonthlyBilling = null,
+        ?string $timing = null,
+    ): array {
+        $supportsRecurring = in_array($durationUnit, ['yearly', 'monthly'], true);
+        $enabled = ($autoMonthlyBilling ?? ($billingCycle === 'monthly_invoice' && $supportsRecurring)) && $supportsRecurring;
+        $resolvedTiming = in_array($timing, RentalPricingService::MONTHLY_BILLING_TIMINGS, true)
+            ? $timing
+            : 'advance';
+
+        if (! $enabled) {
+            return [
+                'auto_monthly_billing' => false,
+                'monthly_billing_timing' => $resolvedTiming,
+                'billing_anchor_day' => null,
+                'billing_total_periods' => 1,
+                'billing_issued_periods' => 0,
+                'monthly_recurring_amount' => 0.0,
+                'next_billing_at' => null,
+            ];
+        }
+
+        $totalPeriods = $durationUnit === 'yearly'
+            ? max(1, $durationValue * 12)
+            : max(1, $durationValue);
+
+        $monthlyAmount = round($totalAmount / $totalPeriods, 2);
+        $start = Carbon::instance($startDate);
+
+        if ($isReserved) {
+            $nextBillingAt = $resolvedTiming === 'arrears'
+                ? $start->copy()->addMonthsNoOverflow(1)
+                : $start->copy();
+        } else {
+            // For active contracts, Period #1 is emitted right away if timing = advance;
+            // next_billing_at starts at month 1 end for arrears or will advance to month 1 end once Period #1 is issued.
+            $nextBillingAt = $resolvedTiming === 'arrears'
+                ? $start->copy()->addMonthsNoOverflow(1)
+                : $start->copy();
+        }
+
+        return [
+            'auto_monthly_billing' => true,
+            'monthly_billing_timing' => $resolvedTiming,
+            'billing_anchor_day' => (int) $start->day,
+            'billing_total_periods' => $totalPeriods,
+            'billing_issued_periods' => 0,
+            'monthly_recurring_amount' => $monthlyAmount,
+            'next_billing_at' => $nextBillingAt,
+        ];
+    }
+
+    /**
+     * Compute the billing window and due date for period $periodSequence (1-based).
+     *
+     * @return array{period_start: Carbon, period_end: Carbon, due_date: Carbon, next_billing_at: Carbon|null}
+     */
+    public static function computePeriodWindow(Rental $rental, int $periodSequence, ?CompanySetting $settings = null): array
+    {
+        $baseStart = Carbon::instance($rental->start_date ?? now());
+        $periodStart = $baseStart->copy()->addMonthsNoOverflow($periodSequence - 1);
+        $periodEnd = $baseStart->copy()->addMonthsNoOverflow($periodSequence);
+
+        if ($rental->end_date && $periodSequence >= (int) $rental->billing_total_periods) {
+            $periodEnd = Carbon::instance($rental->end_date);
+        }
+
+        $dueDays = (int) ($settings?->default_invoice_due_days ?? 7);
+        $timing = $rental->monthly_billing_timing ?? 'advance';
+
+        $dueBase = $timing === 'arrears' ? $periodEnd->copy() : $periodStart->copy();
+        $dueDate = $dueBase->copy()->addDays($dueDays);
+
+        $nextBillingAt = null;
+        if ($periodSequence < (int) $rental->billing_total_periods) {
+            $nextSeq = $periodSequence + 1;
+            $nextBillingAt = $timing === 'arrears'
+                ? $baseStart->copy()->addMonthsNoOverflow($nextSeq)
+                : $baseStart->copy()->addMonthsNoOverflow($nextSeq - 1);
+        }
+
+        return [
+            'period_start' => $periodStart,
+            'period_end' => $periodEnd,
+            'due_date' => $dueDate,
+            'next_billing_at' => $nextBillingAt,
+        ];
+    }
+
+    /**
+     * Issue the next scheduled monthly invoice for a recurring rental inside a pessimistic lock.
+     */
+    public static function issueNextPeriod(
+        Rental $rental,
+        ?int $actorId = null,
+        bool $isAutoGenerated = true,
+        ?Request $request = null,
+        bool $strictManual = false,
+    ): ?RentalInvoice {
+        return DB::transaction(function () use ($rental, $actorId, $isAutoGenerated, $request, $strictManual) {
+            $lockedRental = Rental::whereKey($rental->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($lockedRental->status, ['active', 'overdue'], true)) {
+                if ($strictManual) {
+                    throw ValidationException::withMessages([
+                        'rental' => ["Kontrak {$lockedRental->rental_code} berstatus '{$lockedRental->status}'; hanya kontrak aktif/overdue yang dapat menerbitkan termin bulanan."],
+                    ]);
+                }
+
+                return null;
+            }
+
+            if (! $lockedRental->auto_monthly_billing) {
+                if ($strictManual) {
+                    throw ValidationException::withMessages([
+                        'billing' => ["Kontrak {$lockedRental->rental_code} tidak menggunakan penagihan bulanan otomatis."],
+                    ]);
+                }
+
+                return null;
+            }
+
+            $totalPeriods = max(1, (int) $lockedRental->billing_total_periods);
+            $issuedPeriods = (int) $lockedRental->billing_issued_periods;
+
+            if ($issuedPeriods >= $totalPeriods) {
+                $lockedRental->update(['next_billing_at' => null]);
+
+                if ($strictManual) {
+                    throw ValidationException::withMessages([
+                        'billing' => ["Seluruh {$totalPeriods} termin invoice bulanan untuk {$lockedRental->rental_code} sudah diterbitkan."],
+                    ]);
+                }
+
+                return null;
+            }
+
+            $nextSeq = $issuedPeriods + 1;
+            $settings = CompanySetting::first();
+            $window = self::computePeriodWindow($lockedRental, $nextSeq, $settings);
+
+            // Idempotency check in case this period was already created
+            $existing = RentalInvoice::where('rental_id', $lockedRental->id)
+                ->where('period_sequence', $nextSeq)
+                ->first();
+
+            if ($existing) {
+                $lockedRental->update([
+                    'billing_issued_periods' => $nextSeq,
+                    'next_billing_at' => $window['next_billing_at'],
+                ]);
+
+                return $existing;
+            }
+
+            $contractTotal = round((float) $lockedRental->total_amount, 2);
+            if ($nextSeq === $totalPeriods) {
+                $alreadyBilled = (float) RentalInvoice::where('rental_id', $lockedRental->id)
+                    ->where('invoice_type', 'recurring_monthly')
+                    ->where('status', '!=', 'void')
+                    ->sum('total_amount');
+                $amount = max(0.0, round($contractTotal - $alreadyBilled, 2));
+            } else {
+                $amount = round((float) $lockedRental->monthly_recurring_amount, 2);
+                if ($amount <= 0 && $contractTotal > 0) {
+                    $amount = round($contractTotal / $totalPeriods, 2);
+                }
+            }
+
+            $periodStartFormatted = $window['period_start']->format('d/m/Y');
+            $periodEndFormatted = $window['period_end']->format('d/m/Y');
+            $resolvedActorId = $actorId ?? $lockedRental->created_by;
+
+            $invoice = RentalInvoice::create([
+                'invoice_number' => 'INV-M' . str_pad((string) $nextSeq, 2, '0', STR_PAD_LEFT) . '-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4)),
+                'rental_id' => $lockedRental->id,
+                'invoice_type' => 'recurring_monthly',
+                'period_sequence' => $nextSeq,
+                'billing_period_start' => $window['period_start'],
+                'billing_period_end' => $window['period_end'],
+                'due_date' => $window['due_date'],
+                'subtotal' => $amount,
+                'tax_amount' => 0,
+                'total_amount' => $amount,
+                'paid_amount' => 0,
+                'status' => 'issued',
+                'is_auto_generated' => $isAutoGenerated,
+                'notes' => "Termin bulanan {$nextSeq}/{$totalPeriods} ({$periodStartFormatted} - {$periodEndFormatted}) — {$lockedRental->rental_code}",
+                'created_by' => $resolvedActorId,
+            ]);
+
+            if ($amount > 0) {
+                FinancialTransaction::create([
+                    'transaction_code' => 'TRX-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+                    'type' => 'income',
+                    'category' => 'rental_fee',
+                    'amount' => $amount,
+                    'vehicle_id' => $lockedRental->vehicle_id,
+                    'rental_id' => $lockedRental->id,
+                    'invoice_id' => $invoice->id,
+                    'payment_status' => 'pending',
+                    'is_escrow' => false,
+                    'notes' => "Tagihan bulanan ke-{$nextSeq}/{$totalPeriods} ({$invoice->invoice_number})",
+                    'transaction_date' => now(),
+                    'created_by' => $resolvedActorId,
+                ]);
+            }
+
+            $lockedRental->update([
+                'billing_issued_periods' => $nextSeq,
+                'next_billing_at' => $window['next_billing_at'],
+            ]);
+
+            AuditLogger::log(
+                action: 'RECURRING_INVOICE_ISSUED',
+                reason: ($isAutoGenerated ? 'Auto-issued' : 'Manually issued') . " monthly invoice {$invoice->invoice_number} (period {$nextSeq}/{$totalPeriods}) for {$lockedRental->rental_code}",
+                userId: $resolvedActorId,
+                vehicleId: $lockedRental->vehicle_id,
+                after: [
+                    'invoice_number' => $invoice->invoice_number,
+                    'period_sequence' => $nextSeq,
+                    'total_periods' => $totalPeriods,
+                    'amount' => $amount,
+                    'is_auto_generated' => $isAutoGenerated,
+                    'next_billing_at' => $window['next_billing_at']?->toIso8601String(),
+                ],
+                request: $request,
+            );
+
+            return $invoice;
+        });
+    }
+
+    /**
+     * When a recurring contract ends early (complete / cancel), clear future billing schedule and,
+     * if billed in arrears, optionally emit a final pro-rata invoice for unbilled days elapsed.
+     */
+    public static function finalizeOnContractEnd(
+        Rental $lockedRental,
+        CarbonInterface $endedAt,
+        ?int $actorId = null,
+        bool $emitProRataIfArrears = true,
+        ?Request $request = null,
+    ): ?RentalInvoice {
+        $wasAuto = (bool) $lockedRental->auto_monthly_billing;
+        $timing = $lockedRental->monthly_billing_timing ?? 'advance';
+        $totalPeriods = max(1, (int) $lockedRental->billing_total_periods);
+        $issuedPeriods = (int) $lockedRental->billing_issued_periods;
+
+        $lockedRental->update(['next_billing_at' => null]);
+
+        if (! $emitProRataIfArrears || ! $wasAuto || $timing !== 'arrears' || $issuedPeriods >= $totalPeriods) {
+            return null;
+        }
+
+        $nextSeq = $issuedPeriods + 1;
+        $window = self::computePeriodWindow($lockedRental, $nextSeq, CompanySetting::first());
+        $periodStart = $window['period_start'];
+        $periodEnd = $window['period_end'];
+
+        if ($endedAt->lessThanOrEqualTo($periodStart)) {
+            return null;
+        }
+
+        $effectiveEnd = $endedAt->greaterThan($periodEnd) ? $periodEnd : Carbon::instance($endedAt);
+        $totalDays = max(1.0, (float) $periodStart->diffInHours($periodEnd) / 24.0);
+        $usedDays = max(0.0, (float) $periodStart->diffInHours($effectiveEnd) / 24.0);
+        $ratio = min(1.0, $usedDays / $totalDays);
+
+        $contractTotal = round((float) $lockedRental->total_amount, 2);
+        $alreadyBilled = (float) RentalInvoice::where('rental_id', $lockedRental->id)
+            ->where('invoice_type', 'recurring_monthly')
+            ->where('status', '!=', 'void')
+            ->sum('total_amount');
+        $remainingContract = max(0.0, round($contractTotal - $alreadyBilled, 2));
+
+        $baseMonthly = round((float) $lockedRental->monthly_recurring_amount, 2);
+        $proRataAmount = min($remainingContract, round($baseMonthly * $ratio, 2));
+
+        if ($proRataAmount <= 0.01) {
+            return null;
+        }
+
+        $resolvedActorId = $actorId ?? $lockedRental->created_by;
+        $invoice = RentalInvoice::create([
+            'invoice_number' => 'INV-PR' . str_pad((string) $nextSeq, 2, '0', STR_PAD_LEFT) . '-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4)),
+            'rental_id' => $lockedRental->id,
+            'invoice_type' => 'recurring_monthly',
+            'period_sequence' => $nextSeq,
+            'billing_period_start' => $periodStart,
+            'billing_period_end' => $effectiveEnd,
+            'due_date' => $effectiveEnd->copy(),
+            'subtotal' => $proRataAmount,
+            'tax_amount' => 0,
+            'total_amount' => $proRataAmount,
+            'paid_amount' => 0,
+            'status' => 'issued',
+            'is_auto_generated' => false,
+            'notes' => "Termin pro-rata penutup #{$nextSeq}/{$totalPeriods} ({$periodStart->format('d/m/Y')} - {$effectiveEnd->format('d/m/Y')})",
+            'created_by' => $resolvedActorId,
+        ]);
+
+        FinancialTransaction::create([
+            'transaction_code' => 'TRX-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+            'type' => 'income',
+            'category' => 'rental_fee',
+            'amount' => $proRataAmount,
+            'vehicle_id' => $lockedRental->vehicle_id,
+            'rental_id' => $lockedRental->id,
+            'invoice_id' => $invoice->id,
+            'payment_status' => 'pending',
+            'is_escrow' => false,
+            'notes' => "Pro-rata akhir {$invoice->invoice_number} ({$lockedRental->rental_code})",
+            'transaction_date' => now(),
+            'created_by' => $resolvedActorId,
+        ]);
+
+        $lockedRental->update(['billing_issued_periods' => $nextSeq]);
+
+        AuditLogger::log(
+            action: 'RECURRING_PRORATA_ISSUED',
+            reason: "Issued closing pro-rata invoice {$invoice->invoice_number} on contract completion",
+            userId: $resolvedActorId,
+            vehicleId: $lockedRental->vehicle_id,
+            after: ['invoice_number' => $invoice->invoice_number, 'amount' => $proRataAmount],
+            request: $request,
+        );
+
+        return $invoice;
+    }
+
+    /**
+     * Issue all due recurring monthly invoices across active/overdue rentals up to $asOf.
+     *
+     * @return array{rentals_processed: int, invoices_issued: int, overdue_marked: int, issued_invoice_numbers: array<int, string>}
+     */
+    public static function processScheduledBilling(?CarbonInterface $asOf = null): array
+    {
+        $cutoff = $asOf ? Carbon::instance($asOf) : now();
+
+        $dueRentals = Rental::query()
+            ->whereIn('status', ['active', 'overdue'])
+            ->where('auto_monthly_billing', true)
+            ->whereNotNull('next_billing_at')
+            ->where('next_billing_at', '<=', $cutoff)
+            ->whereColumn('billing_issued_periods', '<', 'billing_total_periods')
+            ->orderBy('id')
+            ->get();
+
+        $rentalsProcessed = 0;
+        $issuedNumbers = [];
+
+        foreach ($dueRentals as $rental) {
+            $rentalsProcessed++;
+            $guard = 0;
+            $maxLoops = max(1, (int) $rental->billing_total_periods);
+
+            while ($guard < $maxLoops) {
+                $guard++;
+                $fresh = Rental::find($rental->id);
+                if (
+                    ! $fresh
+                    || ! $fresh->auto_monthly_billing
+                    || ! $fresh->next_billing_at
+                    || $fresh->next_billing_at->greaterThan($cutoff)
+                    || $fresh->billing_issued_periods >= $fresh->billing_total_periods
+                ) {
+                    break;
+                }
+
+                $invoice = self::issueNextPeriod($fresh, isAutoGenerated: true);
+                if (! $invoice) {
+                    break;
+                }
+                if ($invoice->wasRecentlyCreated) {
+                    $issuedNumbers[] = $invoice->invoice_number;
+                }
+            }
+        }
+
+        $overdueMarked = self::markOverdueInvoices($cutoff);
+
+        return [
+            'rentals_processed' => $rentalsProcessed,
+            'invoices_issued' => count($issuedNumbers),
+            'overdue_marked' => $overdueMarked,
+            'issued_invoice_numbers' => $issuedNumbers,
+        ];
+    }
+
+    public static function markOverdueInvoices(?CarbonInterface $asOf = null): int
+    {
+        $cutoff = $asOf ? Carbon::instance($asOf) : now();
+
+        return RentalInvoice::query()
+            ->whereIn('status', ['issued', 'partial'])
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', $cutoff)
+            ->update(['status' => 'overdue']);
+    }
+}
