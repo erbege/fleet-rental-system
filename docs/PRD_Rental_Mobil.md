@@ -1,16 +1,6 @@
 # Product Requirement Document (PRD)
 ## Aplikasi Penyewaan Mobil (Car Rental Management System)
 
-
-"mcpServers": {
-    "stitch": {
-      "url": "https://stitch.googleapis.com/mcp",
-      "headers": {
-        "X-Goog-Api-Key": "AQ.Ab8RN6KCE1a527t4RWtfHZw3exk1N_fM9rtrTS2gct3betx4Ew"
-      }
-    }
-  }
-
 ### 1. Dokumen Control & Ringkasan Eksekutif
 * **Nama Produk:** Sistem Manajemen Rental Mobil (Car Rental Fleet & Financial System)
 * **Target Pengguna:** Pemilik Bisnis Rental, Manajer Armada (*Fleet Manager*), Staf Operasional / Garasi, Kasir / Tim Keuangan.
