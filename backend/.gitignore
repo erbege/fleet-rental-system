@@ -26,6 +26,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 DESIGN.md
+AGENTS.md
+CLAUDE.md
 /docs
 *.code-workspace
-*.md
