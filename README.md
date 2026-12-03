@@ -46,7 +46,7 @@ Dibangun dengan prinsip **Financial Integrity & Operational Traceability**:
 ### 1. 🛰️ Live GPS Telemetry, Geofencing & Anti-Theft
 - **Peta Armada Real-Time:** Visualisasi posisi unit aktif berbasis **Leaflet** dengan pembaruan *telemetry tick* ringan (1 SQL *round-trip* pada PostgreSQL).
 - **Zona Geofence & Alert Otomatis:** Deteksi pelanggaran keluar/masuk zona *geofence*, *overspeed*, *unexpected stop*, serta baterai perangkat rendah.
-- **Remote Engine Cut-Off / Restore:** Pemutusan dan pemulihan mesin jarak jauh dengan otorisasi permission khusus (`vehicles.cutoff`) dan pencatatan alasan di audit log.
+- **Remote Engine Cut-Off / Restore:** Pemutusan dan pemulihan mesin jarak jauh (*Arm/Standby* & *Immediate Cut-off*) dengan aturan *fail-safe* kecepatan aman (`< 5 km/jam`), otorisasi permission khusus (`vehicles.cutoff`), dan pencatatan alasan di audit log.
 - **Manajemen Insiden & Roadside Assistance:** Pelaporan gangguan jalan raya (*breakdown*, *flat tire*, kecelakaan) lengkap dengan *atomic vehicle swap*.
 
 ### 2. 🧾 Front Office POS & Multi-Printer Receipt
@@ -171,8 +171,6 @@ fleet-rental-system/
 │   ├── index.html                    # HTML root (lang="id")
 │   └── package.json
 │
-├── docs/                             # Dokumentasi proyek
-├── DESIGN.md                         # Panduan desain sistem UI AutoFleet.IQ
 └── README.md
 ```
 
@@ -192,7 +190,7 @@ Pastikan perangkat Anda telah terpasang:
 
 ### 1. Klon Repositori
 ```bash
-git clone https://github.com/gunawan830/fleet-rental-system.git
+git clone https://github.com/erbege/fleet-rental-system.git
 cd fleet-rental-system
 ```
 
@@ -309,11 +307,18 @@ Setiap dukungan sangat berarti untuk kelangsungan pemeliharaan, riset, dan penge
   Dibuat dengan ❤️ oleh <b>Pandekode Studio</b><br>
   <i>Precision Fleet Operations, Telemetry & Financial Governance</i>
 </p>
-#   f l e e t - r e n t a l - s y s t e m  
- #   f l e e t - r e n t a l - s y s t e m  
- #   f l e e t - r e n t a l - s y s t e m  
- #   f l e e t - r e n t a l - s y s t e m  
- #   f l e e t - r e n t a l - s y s t e m  
- #   f l e e t - r e n t a l - s y s t e m  
- #   f l e e t - r e n t a l - s y s t e m  
+#   f l e e t - r e n t a l - s y s t e m 
+ 
+ #   f l e e t - r e n t a l - s y s t e m 
+ 
+ #   f l e e t - r e n t a l - s y s t e m 
+ 
+ #   f l e e t - r e n t a l - s y s t e m 
+ 
+ #   f l e e t - r e n t a l - s y s t e m 
+ 
+ #   f l e e t - r e n t a l - s y s t e m 
+ 
+ #   f l e e t - r e n t a l - s y s t e m 
+ 
  
