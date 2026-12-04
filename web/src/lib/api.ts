@@ -141,6 +141,7 @@ export interface Vehicle {
   deleted_at?: string | null;
   alerts?: VehicleAlert[];
   status_logs?: VehicleStatusLog[];
+  inspections?: VehicleInspection[];
   active_rental?: {
     id: number;
     rental_code: string;

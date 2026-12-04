@@ -1,12 +1,22 @@
 import { useState, type FormEvent } from 'react';
-import { Archive, ClipboardCheck, Edit3, History, Plus, X } from 'lucide-react';
-import { api, hasPermission, type UserRole, type Vehicle } from '../lib/api';
+import { useNavigate } from 'react-router-dom';
+import { Archive, ArrowUpRight, ClipboardCheck, Edit3, Eye, History, Plus, X } from 'lucide-react';
+import {
+  api,
+  hasPermission,
+  type UserRole,
+  type Vehicle,
+  type VehicleInspection,
+} from '../lib/api';
 import { VehicleStatusBadge } from '../components/VehicleStatusBadge';
+import { StatusChip } from '../components/StatusChip';
 import { ImageUploadField } from '../components/ImageUploadField';
 import { ArchivedRestoreModal, useArchivedRestore } from '../components/ArchivedRestoreModal';
+import { InspectionDetailModal } from '../components/InspectionDetailModal';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
 import { IdDateInput } from '../components/DateInput';
+import { formatAuditDateTime } from '../lib/formatDate';
 import { getStnkStatus } from '../lib/fleetAlerts';
 
 interface InventoryViewProps {
@@ -24,6 +34,7 @@ export function InventoryView({
   searchQuery,
   onRefresh,
 }: InventoryViewProps) {
+  const navigate = useNavigate();
   const [showForm, setShowForm] = useState(false);
   const [editingVehicleId, setEditingVehicleId] = useState<number | null>(null);
   const [plate, setPlate] = useState('');
@@ -64,11 +75,12 @@ export function InventoryView({
   // Detail & Checkpoint Drawer
   const [detailVehicle, setDetailVehicle] = useState<Vehicle | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailInspection, setDetailInspection] = useState<VehicleInspection | null>(null);
 
-  // Checkpoint & Inspection Modal
+  // Status Transition Modal
   const [cpTarget, setCpTarget] = useState<{
     vehicle: Vehicle;
-    mode: 'available' | 'in_garage' | 'note_only';
+    mode: 'available' | 'in_garage';
   } | null>(null);
   const [cpNotes, setCpNotes] = useState('');
   const [cpOdometer, setCpOdometer] = useState(0);
@@ -78,6 +90,10 @@ export function InventoryView({
   const canManage = hasPermission(
     { role: userRole, permissions: userPermissions },
     'vehicles.manage'
+  );
+  const canAccessGarage = hasPermission(
+    { role: userRole, permissions: userPermissions },
+    'vehicles.transition'
   );
 
   const [localSearch, setLocalSearch] = useState('');
@@ -204,7 +220,7 @@ export function InventoryView({
 
   const openCheckpointModal = (
     vehicle: Vehicle,
-    mode: 'available' | 'in_garage' | 'note_only'
+    mode: 'available' | 'in_garage'
   ) => {
     setCpTarget({ vehicle, mode });
     setCpNotes('');
@@ -219,20 +235,12 @@ export function InventoryView({
     try {
       const photos = cpPhotos;
 
-      if (cpTarget.mode === 'note_only') {
-        await api.post(`/vehicles/${cpTarget.vehicle.id}/checkpoints`, {
-          notes: cpNotes,
-          last_odometer: cpOdometer,
-          inspection_photos: photos.length > 0 ? photos : null,
-        });
-      } else {
-        await api.post(`/vehicles/${cpTarget.vehicle.id}/status`, {
-          new_status: cpTarget.mode,
-          notes: cpNotes,
-          last_odometer: cpOdometer,
-          inspection_photos: photos.length > 0 ? photos : null,
-        });
-      }
+      await api.post(`/vehicles/${cpTarget.vehicle.id}/status`, {
+        new_status: cpTarget.mode,
+        notes: cpNotes,
+        last_odometer: cpOdometer,
+        inspection_photos: photos.length > 0 ? photos : null,
+      });
 
       const refreshedId = cpTarget.vehicle.id;
       setCpTarget(null);
@@ -626,7 +634,7 @@ export function InventoryView({
             </div>
 
             {detailVehicle && (
-              <div className="flex-1 space-y-4 overflow-y-auto p-4">
+              <div className="scrollbar-auto flex-1 space-y-4 overflow-y-auto p-4">
                 <div className="grid grid-cols-2 gap-2 rounded bg-surface-container-low p-3 text-xs">
                   <div>
                     <span className="label-caps text-on-surface-variant">Model</span>
@@ -655,17 +663,69 @@ export function InventoryView({
                 </div>
 
                 <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="label-caps text-on-surface-variant">
+                      Hasil Inspeksi Garasi ({detailVehicle.inspections?.length ?? 0})
+                    </h3>
+                    {canAccessGarage && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetId = detailVehicle.id;
+                          setDetailVehicle(null);
+                          navigate('/garage', { state: { inspectVehicleId: targetId } });
+                        }}
+                        className="inline-flex items-center gap-1 rounded bg-primary-slate px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-container"
+                      >
+                        <ClipboardCheck className="h-3.5 w-3.5" />
+                        Inspeksi di Garasi
+                        <ArrowUpRight className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                  {(detailVehicle.inspections ?? []).length === 0 ? (
+                    <p className="rounded border border-surface-container bg-surface-container-low/40 p-2.5 text-xs text-on-surface-variant">
+                      Belum ada riwayat inspeksi garasi untuk unit ini.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {(detailVehicle.inspections ?? []).map((ins) => (
+                        <div
+                          key={ins.id}
+                          onClick={() => setDetailInspection({ ...ins, vehicle: detailVehicle })}
+                          className="cursor-pointer rounded border border-surface-container bg-surface-container-low/60 p-2.5 text-xs transition-colors hover:border-secondary/50 hover:bg-surface-container-low"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-telemetry font-bold text-on-surface">
+                              {ins.inspection_code}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <StatusChip
+                                variant={ins.result === 'pass' ? 'active' : 'alert'}
+                                label={ins.result === 'pass' ? 'PASS' : 'NEEDS REPAIR'}
+                              />
+                              <Eye className="h-3 w-3 text-secondary" />
+                            </div>
+                          </div>
+                          {ins.notes && (
+                            <p className="mt-1 line-clamp-2 text-on-surface-variant">{ins.notes}</p>
+                          )}
+                          <p className="mt-1 font-telemetry text-[10px] text-on-surface-variant">
+                            {formatAuditDateTime(ins.inspected_at ?? ins.created_at)} •{' '}
+                            {Number(ins.odometer).toLocaleString('id-ID')} km
+                            {ins.inspector ? ` • ${ins.inspector.name}` : ''}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
                   <div className="mb-2 flex items-center justify-between">
                     <h3 className="label-caps text-on-surface-variant">
                       Riwayat Checkpoint Status ({detailVehicle.status_logs?.length ?? 0})
                     </h3>
-                    <button
-                      type="button"
-                      onClick={() => openCheckpointModal(detailVehicle, 'note_only')}
-                      className="inline-flex items-center gap-1 rounded bg-primary-slate px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-container"
-                    >
-                      <ClipboardCheck className="h-3.5 w-3.5" /> + Catat Inspeksi
-                    </button>
                   </div>
                   <div className="space-y-2">
                     {(detailVehicle.status_logs ?? []).map((log) => (
@@ -716,21 +776,20 @@ export function InventoryView({
       {cpTarget && (
         <div
           onClick={() => setCpTarget(null)}
-          className="fixed inset-0 z-[1100] flex items-center justify-center bg-primary-slate/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[1100] flex items-center justify-center bg-primary-slate/55 p-4 backdrop-blur-[2px]"
         >
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCheckpointSubmit}
-            className="w-full max-w-md space-y-3 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
+            className="scrollbar-auto max-h-[92vh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-surface-container pb-2.5">
+            <div className="flex items-start justify-between gap-3 border-b border-surface-container pb-3">
               <div>
-                <p className="label-caps text-on-surface-variant">
-                  {cpTarget.mode === 'note_only'
-                    ? 'Catatan Maintenance / Inspeksi'
-                    : `Transisi Status → ${cpTarget.mode.replace('_', ' ').toUpperCase()}`}
+                <p className="label-caps flex items-center gap-1.5 text-secondary">
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                  {`Transisi Status → ${cpTarget.mode.replace('_', ' ').toUpperCase()}`}
                 </p>
-                <h3 className="font-telemetry text-base font-bold text-on-surface">
+                <h3 className="mt-1 font-telemetry text-base font-bold text-on-surface">
                   {cpTarget.vehicle.plate_number} — {cpTarget.vehicle.brand}{' '}
                   {cpTarget.vehicle.model}
                 </h3>
@@ -738,7 +797,8 @@ export function InventoryView({
               <button
                 type="button"
                 onClick={() => setCpTarget(null)}
-                className="rounded p-1 text-on-surface-variant hover:bg-surface-container"
+                aria-label="Tutup modal inspeksi"
+                className="rounded p-1.5 text-on-surface-variant hover:bg-surface-container"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -755,7 +815,7 @@ export function InventoryView({
                 required
                 minLength={3}
                 placeholder="Contoh: Ganti oli mesin, cek kampas rem, kondisi bodi mulus..."
-                className="w-full rounded border border-outline-variant p-2.5 text-xs text-on-surface focus:border-secondary focus:outline-none"
+                className="w-full rounded border border-outline-variant bg-surface-container-low p-2.5 text-xs text-on-surface focus:border-secondary focus:outline-none"
               />
             </div>
 
@@ -768,7 +828,7 @@ export function InventoryView({
                 min={0}
                 value={cpOdometer}
                 onChange={(e) => setCpOdometer(Number(e.target.value))}
-                className="h-9 w-full rounded border border-outline-variant px-2.5 font-telemetry text-xs"
+                className="h-9 w-full rounded border border-outline-variant bg-surface-container-low px-2.5 font-telemetry text-xs text-on-surface focus:border-secondary focus:outline-none"
               />
             </div>
 
@@ -781,11 +841,11 @@ export function InventoryView({
               hint="Bisa upload beberapa foto sekaligus (JPG/PNG/WebP)"
             />
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 border-t border-surface-container pt-3">
               <button
                 type="button"
                 onClick={() => setCpTarget(null)}
-                className="rounded border border-outline-variant px-3 py-1.5 text-xs font-semibold text-on-surface"
+                className="rounded border border-outline-variant px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
               >
                 Batal
               </button>
@@ -878,6 +938,11 @@ export function InventoryView({
         error={archivedVehicles.error}
         onClose={archivedVehicles.closeModal}
         onRestore={archivedVehicles.handleRestore}
+      />
+      {/* Inspection Detail Modal */}
+      <InspectionDetailModal
+        inspection={detailInspection}
+        onClose={() => setDetailInspection(null)}
       />
     </div>
   );

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Ban,
   CheckCircle2,
   ClipboardCheck,
   Edit3,
+  Eye,
   FileSearch,
   Loader2,
   Play,
@@ -23,6 +25,7 @@ import { ImageUploadField } from '../components/ImageUploadField';
 import { PaginationBar, useClientPagination } from '../components/PaginationBar';
 import { TableSearchInput, matchesSearchQuery } from '../components/TableSearchInput';
 import { IdDateInput, IdDateTimeInput } from '../components/DateInput';
+import { InspectionDetailModal } from '../components/InspectionDetailModal';
 import { formatAuditDateTime, formatDurationGap, toLocalDateTimeInput } from '../lib/formatDate';
 
 interface GarageViewProps {
@@ -36,6 +39,8 @@ interface QueueVehicle extends Vehicle {
 }
 
 export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageViewProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [subTab, setSubTab] = useState<'inspections' | 'work_orders' | 'audit'>('inspections');
   const [queueVehicles, setQueueVehicles] = useState<QueueVehicle[]>([]);
   const [inspections, setInspections] = useState<VehicleInspection[]>([]);
@@ -132,9 +137,13 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
   const [edWoError, setEdWoError] = useState('');
   const [savingWo, setSavingWo] = useState(false);
 
+  // Cancel Work Order Modal State
   const [cancelWoTarget, setCancelWoTarget] = useState<MaintenanceWorkOrder | null>(null);
   const [cancelWoReason, setCancelWoReason] = useState('');
   const [cancellingWo, setCancellingWo] = useState(false);
+
+  // Inspection Detail Modal State
+  const [detailInspection, setDetailInspection] = useState<VehicleInspection | null>(null);
 
   // Audit History Tab State
   const [auditVehicleId, setAuditVehicleId] = useState<number>(vehicles[0]?.id ?? 0);
@@ -169,6 +178,22 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
   useEffect(() => {
     loadQueue();
   }, [loadQueue]);
+
+  useEffect(() => {
+    const state = location.state as { inspectVehicleId?: number } | null;
+    const targetId = state?.inspectVehicleId;
+    if (!targetId) return;
+    const targetVehicle = vehicles.find((v) => v.id === targetId);
+    setSubTab('inspections');
+    setInsVehicleId(targetId);
+    if (targetVehicle) {
+      setInsOdometer(targetVehicle.last_odometer ?? 0);
+    }
+    setInsInspectedAt(toLocalDateTimeInput());
+    setInsError('');
+    setShowInspectForm(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate, vehicles]);
 
   useEffect(() => {
     if (subTab !== 'audit' || !auditVehicleId) return;
@@ -652,12 +677,13 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                   <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Hasil</th>
                   <th className="label-caps px-3 py-2.5 text-on-surface-variant">Catatan</th>
                   <th className="label-caps whitespace-nowrap px-3 py-2.5 text-right text-on-surface-variant">Odometer</th>
+                  <th className="label-caps whitespace-nowrap px-3 py-2.5 text-right text-on-surface-variant">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container">
                 {loadingQueue && inspections.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-on-surface-variant">
+                    <td colSpan={8} className="px-4 py-8 text-center text-xs text-on-surface-variant">
                       <span className="inline-flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin text-secondary" />
                         Memuat riwayat inspeksi...
@@ -666,13 +692,17 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                   </tr>
                 ) : inspectionPager.paginatedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-on-surface-variant">
+                    <td colSpan={8} className="px-4 py-8 text-center text-xs text-on-surface-variant">
                       Tidak ada riwayat inspeksi yang cocok.
                     </td>
                   </tr>
                 ) : (
                   inspectionPager.paginatedItems.map((ins) => (
-                  <tr key={ins.id} className="align-middle hover:bg-surface-bright">
+                  <tr
+                    key={ins.id}
+                    onClick={() => setDetailInspection(ins)}
+                    className="cursor-pointer align-middle hover:bg-surface-bright"
+                  >
                     <td className="whitespace-nowrap px-3 py-2.5 font-telemetry text-xs font-bold text-on-surface">
                       {ins.inspection_code}
                     </td>
@@ -699,6 +729,18 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right font-telemetry text-xs text-on-surface">
                       {ins.odometer.toLocaleString('id-ID')} km
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailInspection(ins);
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-outline-variant px-2 py-1 text-[11px] font-medium text-on-surface hover:border-secondary hover:bg-secondary-fixed/30"
+                      >
+                        <Eye className="h-3 w-3 text-secondary" /> Detail
+                      </button>
                     </td>
                   </tr>
                 )))}
@@ -1072,11 +1114,15 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                   {auditData.inspections.map((ins) => (
                     <div
                       key={ins.id}
-                      className="rounded border border-surface-container bg-surface-container-low/60 p-2.5 text-xs"
+                      onClick={() => setDetailInspection(ins)}
+                      className="cursor-pointer rounded border border-surface-container bg-surface-container-low/60 p-2.5 text-xs transition-colors hover:border-secondary/50 hover:bg-surface-container-low"
                     >
                       <div className="flex justify-between font-telemetry font-bold">
                         <span>{ins.inspection_code}</span>
-                        <span>{ins.result.toUpperCase()}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{ins.result.toUpperCase()}</span>
+                          <Eye className="h-3 w-3 text-secondary" />
+                        </span>
                       </div>
                       <p className="mt-1 text-on-surface-variant">{ins.notes ?? '-'}</p>
                       <p className="mt-1 font-telemetry text-[10px] text-on-surface-variant">
@@ -1412,6 +1458,18 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
           </form>
         </div>
       )}
+      {/* Inspection Detail Modal */}
+      <InspectionDetailModal
+        inspection={detailInspection}
+        relatedWorkOrder={
+          detailInspection
+            ? (workOrders.find((wo) => wo.inspection_id === detailInspection.id) ??
+                auditData?.work_orders.find((wo) => wo.inspection_id === detailInspection.id) ??
+                null)
+            : null
+        }
+        onClose={() => setDetailInspection(null)}
+      />
     </div>
   );
 }

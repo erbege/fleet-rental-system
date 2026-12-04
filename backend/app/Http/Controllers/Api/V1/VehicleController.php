@@ -123,6 +123,18 @@ class VehicleController extends Controller
                             LIMIT 20
                         ) sl_row
                     ), '[]'::json),
+                    'inspections', COALESCE((
+                        SELECT json_agg(ins_row)
+                        FROM (
+                            SELECT ins.*,
+                                CASE WHEN u.id IS NOT NULL THEN json_build_object('id', u.id, 'name', u.name) ELSE NULL END AS inspector
+                            FROM vehicle_inspections ins
+                            LEFT JOIN users u ON u.id = ins.inspector_id
+                            WHERE ins.vehicle_id = v.id
+                            ORDER BY COALESCE(ins.inspected_at, ins.created_at) DESC
+                            LIMIT 15
+                        ) ins_row
+                    ), '[]'::json),
                     'alerts', COALESCE((
                         SELECT json_agg(al_row)
                         FROM (
@@ -148,6 +160,7 @@ class VehicleController extends Controller
 
         $record = Vehicle::with([
             'statusLogs' => fn ($q) => $q->latest()->limit(20),
+            'inspections' => fn ($q) => $q->with('inspector:id,name')->latest()->limit(15),
             'alerts' => fn ($q) => $q->whereNull('resolved_at')->latest(),
         ])->findOrFail($vehicle);
 
@@ -197,7 +210,9 @@ class VehicleController extends Controller
 
             $lockedVehicle->update([
                 'status' => $validated['new_status'],
-                'last_odometer' => $validated['last_odometer'] ?? $lockedVehicle->last_odometer,
+                'last_odometer' => isset($validated['last_odometer'])
+                    ? max($lockedVehicle->last_odometer, $validated['last_odometer'])
+                    : $lockedVehicle->last_odometer,
             ]);
 
             $log = VehicleStatusLog::create([
