@@ -69,7 +69,9 @@ export function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
   const [error, setError] = useState('');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    () => localStorage.getItem('fleet_sidebar_collapsed') === 'true'
+  );
   const [liveSync, setLiveSync] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
@@ -98,6 +100,10 @@ export function App() {
     }
     localStorage.setItem('fleet_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('fleet_sidebar_collapsed', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
 
   const loadData = useCallback(async (_currentUser: User) => {
     const res = await api.get('/dashboard/bootstrap');

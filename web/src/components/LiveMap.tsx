@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { LocateFixed, Shield } from 'lucide-react';
+import { Crosshair, LocateFixed, Shield } from 'lucide-react';
 import type { Geofence, Vehicle, VehicleLocation } from '../lib/api';
+
+export interface DraftGeofence {
+  lat: number;
+  lng: number;
+  radiusMeters: number;
+  name?: string;
+}
 
 interface LiveMapProps {
   vehicles: Vehicle[];
@@ -10,6 +17,10 @@ interface LiveMapProps {
   geofences?: Geofence[];
   routePoints?: VehicleLocation[];
   activeReplayIndex?: number | null;
+  draftGeofence?: DraftGeofence | null;
+  isPickingGeofence?: boolean;
+  onPickGeofenceLocation?: (lat: number, lng: number) => void;
+  focusCoords?: { lat: number; lng: number; zoom?: number } | null;
 }
 
 export function LiveMap({
@@ -19,13 +30,20 @@ export function LiveMap({
   geofences = [],
   routePoints = [],
   activeReplayIndex = null,
+  draftGeofence = null,
+  isPickingGeofence = false,
+  onPickGeofenceLocation,
+  focusCoords = null,
 }: LiveMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
   const geofenceLayerRef = useRef<L.LayerGroup | null>(null);
+  const draftLayerRef = useRef<L.LayerGroup | null>(null);
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const replayMarkerLayerRef = useRef<L.LayerGroup | null>(null);
+  const pickingRef = useRef(isPickingGeofence);
+  const onPickRef = useRef(onPickGeofenceLocation);
   const [showGeofences, setShowGeofences] = useState(true);
   const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number }>({
     lat: -6.2088,
@@ -33,6 +51,14 @@ export function LiveMap({
   });
   const [mapZoom, setMapZoom] = useState<number>(11);
   const [crsMode, setCrsMode] = useState<'EPSG:4326' | 'EPSG:3857'>('EPSG:4326');
+
+  useEffect(() => {
+    pickingRef.current = isPickingGeofence;
+  }, [isPickingGeofence]);
+
+  useEffect(() => {
+    onPickRef.current = onPickGeofenceLocation;
+  }, [onPickGeofenceLocation]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -43,6 +69,7 @@ export function LiveMap({
     }).addTo(map);
 
     geofenceLayerRef.current = L.layerGroup().addTo(map);
+    draftLayerRef.current = L.layerGroup().addTo(map);
     routeLayerRef.current = L.layerGroup().addTo(map);
     markersRef.current = L.layerGroup().addTo(map);
     replayMarkerLayerRef.current = L.layerGroup().addTo(map);
@@ -58,10 +85,19 @@ export function LiveMap({
       setCursorCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
     };
 
+    const handleMapClick = (e: L.LeafletMouseEvent) => {
+      if (!pickingRef.current) return;
+      onPickRef.current?.(
+        Number(e.latlng.lat.toFixed(6)),
+        Number(e.latlng.lng.toFixed(6))
+      );
+    };
+
     map.on('mousemove', handleMouseMove);
     map.on('mouseout', syncFromCenter);
     map.on('move', syncFromCenter);
     map.on('zoomend', syncFromCenter);
+    map.on('click', handleMapClick);
     syncFromCenter();
 
     let resizeTimer: number | null = null;
@@ -85,6 +121,13 @@ export function LiveMap({
       mapRef.current = null;
     };
   }, []);
+
+  // Paksa Leaflet redraw saat mode pick geofence aktif/non-aktif
+  // sehingga tile dan overlay tidak hilang saat overlay tooltip muncul/hilang
+  useEffect(() => {
+    if (!mapRef.current) return;
+    mapRef.current.invalidateSize({ animate: false, pan: false });
+  }, [isPickingGeofence]);
 
   // Render vehicle markers
   useEffect(() => {
@@ -144,6 +187,59 @@ export function LiveMap({
           .addTo(geofenceLayerRef.current!);
       });
   }, [geofences, showGeofences]);
+
+  // Render interactive Draft Geofence preview circle + draggable center pin
+  useEffect(() => {
+    if (!draftLayerRef.current) return;
+    draftLayerRef.current.clearLayers();
+    if (!draftGeofence) return;
+
+    const previewCircle = L.circle([draftGeofence.lat, draftGeofence.lng], {
+      radius: draftGeofence.radiusMeters,
+      color: '#0EA5E9',
+      weight: 2.5,
+      dashArray: '6 4',
+      fillColor: '#39B8FD',
+      fillOpacity: 0.16,
+    }).addTo(draftLayerRef.current);
+
+    const pinIcon = L.divIcon({
+      className: '',
+      html: `<div style="width:22px;height:22px;border-radius:9999px;background:#0EA5E9;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(0,0,0,0.4);cursor:grab;"></div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
+
+    const pinMarker = L.marker([draftGeofence.lat, draftGeofence.lng], {
+      draggable: true,
+      icon: pinIcon,
+      zIndexOffset: 1000,
+    })
+      .bindTooltip(
+        `${draftGeofence.name?.trim() || 'Zona Baru'} (${(draftGeofence.radiusMeters / 1000).toFixed(2)} km) — Geser pin`,
+        { direction: 'top', offset: [0, -10] }
+      )
+      .addTo(draftLayerRef.current);
+
+    pinMarker.on('drag', () => {
+      const pos = pinMarker.getLatLng();
+      previewCircle.setLatLng(pos);
+    });
+
+    pinMarker.on('dragend', () => {
+      const pos = pinMarker.getLatLng();
+      onPickRef.current?.(Number(pos.lat.toFixed(6)), Number(pos.lng.toFixed(6)));
+    });
+  }, [draftGeofence]);
+
+  // Fly to focused coordinates (e.g. from address search or recenter button)
+  useEffect(() => {
+    if (!focusCoords || !mapRef.current) return;
+    const targetZoom = focusCoords.zoom ?? Math.max(mapRef.current.getZoom(), 13);
+    mapRef.current.flyTo([focusCoords.lat, focusCoords.lng], targetZoom, {
+      duration: 0.6,
+    });
+  }, [focusCoords]);
 
   // Render static Route Replay base trail & fitBounds once per route load
   useEffect(() => {
@@ -247,8 +343,19 @@ export function LiveMap({
   })();
 
   return (
-    <div className="relative isolate z-0 h-full min-h-[460px] w-full">
+    <div
+      className={`relative z-0 h-full min-h-[460px] w-full ${
+        isPickingGeofence ? '[&_.leaflet-container]:!cursor-crosshair' : ''
+      }`}
+    >
       <div ref={containerRef} className="h-full w-full" />
+
+      {isPickingGeofence && (
+        <div className="pointer-events-none absolute left-1/2 top-3 z-[400] flex -translate-x-1/2 items-center gap-2 rounded-full border border-secondary/40 bg-primary-slate/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md">
+          <Crosshair className="h-3.5 w-3.5 text-secondary-sky" />
+          <span>Klik di peta atau geser pin biru untuk menentukan pusat geofence</span>
+        </div>
+      )}
 
       {/* Top-Right Map HUD Controls */}
       <div className="absolute right-3 top-3 z-[400] flex flex-col gap-1.5 rounded bg-surface-container-lowest/90 p-1.5 shadow backdrop-blur-md">

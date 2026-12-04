@@ -4,14 +4,17 @@ import {
   Car,
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Edit3,
   Gauge,
+  MapPin,
   Navigation,
   Pause,
   PauseCircle,
   Play,
   RotateCcw,
   Route,
+  Search,
   Shield,
   ShieldAlert,
   Trash2,
@@ -63,7 +66,9 @@ export function TelemetryView({
   onRefresh,
 }: TelemetryViewProps) {
   const [filter, setFilter] = useState<'all' | 'moving' | 'idle' | 'alert'>('all');
-  const [fleetListCollapsed, setFleetListCollapsed] = useState(false);
+  const [fleetListCollapsed, setFleetListCollapsed] = useState<boolean>(
+    () => localStorage.getItem('fleet_telemetry_list_collapsed') === 'true'
+  );
   const [internalSelectedId, setInternalSelectedId] = useState<number | null>(null);
   const [cutOffTarget, setCutOffTarget] = useState<Vehicle | null>(null);
 
@@ -78,7 +83,19 @@ export function TelemetryView({
   // Geofence create & manage state
   const [showFenceForm, setShowFenceForm] = useState(false);
   const [fenceName, setFenceName] = useState('');
+  const [fenceLat, setFenceLat] = useState(-6.2088);
+  const [fenceLng, setFenceLng] = useState(106.8456);
   const [fenceRadius, setFenceRadius] = useState(15000);
+  const [isPickingGeofence, setIsPickingGeofence] = useState(false);
+  const [isAdjustingEditOnMap, setIsAdjustingEditOnMap] = useState(false);
+  const [focusCoords, setFocusCoords] = useState<{ lat: number; lng: number; zoom?: number } | null>(
+    null
+  );
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeResults, setPlaceResults] = useState<
+    Array<{ label: string; sublabel: string; lat: number; lng: number }>
+  >([]);
+  const [searchingPlace, setSearchingPlace] = useState(false);
   const [fenceManagerOpen, setFenceManagerOpen] = useState(false);
   const [editFence, setEditFence] = useState<Geofence | null>(null);
   const [edFenceName, setEdFenceName] = useState('');
@@ -123,10 +140,70 @@ export function TelemetryView({
   }, [isPlaying, replaySpeed, routePoints.length]);
 
   useEffect(() => {
+    localStorage.setItem('fleet_telemetry_list_collapsed', String(fleetListCollapsed));
+  }, [fleetListCollapsed]);
+
+  useEffect(() => {
     return () => {
       if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
     };
   }, []);
+
+  // Debounced geocoding search (Photon OpenStreetMap API) for geofence placement
+  useEffect(() => {
+    const q = placeQuery.trim();
+    if (q.length < 3) {
+      setPlaceResults([]);
+      setSearchingPlace(false);
+      return;
+    }
+    const controller = new AbortController();
+    setSearchingPlace(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=-6.2088&lon=106.8456`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error('Geocoding failed');
+        const data = (await res.json()) as {
+          features?: Array<{
+            geometry?: { coordinates?: [number, number] };
+            properties?: {
+              name?: string;
+              street?: string;
+              city?: string;
+              county?: string;
+              state?: string;
+              country?: string;
+            };
+          }>;
+        };
+        const mapped = (data.features ?? [])
+          .filter((f) => f.geometry?.coordinates?.length === 2)
+          .map((f) => {
+            const [lng, lat] = f.geometry!.coordinates!;
+            const p = f.properties ?? {};
+            const label = p.name || p.street || p.city || 'Lokasi';
+            const sublabel = [p.street, p.city || p.county, p.state, p.country]
+              .filter((part, idx, arr) => part && part !== label && arr.indexOf(part) === idx)
+              .join(', ');
+            return { label, sublabel, lat, lng };
+          });
+        setPlaceResults(mapped);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setPlaceResults([]);
+        }
+      } finally {
+        setSearchingPlace(false);
+      }
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [placeQuery]);
 
   const movingCount = vehicles.filter((v) => v.last_speed_kmh >= 5).length;
   const idleCount = vehicles.filter((v) => v.status === 'rented' && v.last_speed_kmh < 5).length;
@@ -171,19 +248,64 @@ export function TelemetryView({
     }
   };
 
-  const handleCreateGeofence = async (e: FormEvent) => {
-    e.preventDefault();
+  const openCreateGeofence = () => {
+    if (showFenceForm) {
+      setShowFenceForm(false);
+      setIsPickingGeofence(false);
+      return;
+    }
     const lat = selectedVehicle?.last_latitude ?? -6.2088;
     const lng = selectedVehicle?.last_longitude ?? 106.8456;
+    setFenceLat(lat);
+    setFenceLng(lng);
+    setPlaceQuery('');
+    setPlaceResults([]);
+    setShowFenceForm(true);
+    setIsPickingGeofence(true);
+  };
+
+  const handleSelectPlace = (place: { label: string; lat: number; lng: number }) => {
+    const lat = Number(place.lat.toFixed(6));
+    const lng = Number(place.lng.toFixed(6));
+    if (isAdjustingEditOnMap && editFence) {
+      setEdFenceLat(lat);
+      setEdFenceLng(lng);
+    } else {
+      setFenceLat(lat);
+      setFenceLng(lng);
+      if (!fenceName.trim()) {
+        setFenceName(place.label);
+      }
+    }
+    setFocusCoords({ lat, lng, zoom: 14 });
+    setPlaceQuery(place.label);
+    setPlaceResults([]);
+  };
+
+  const handlePickGeofenceLocation = (lat: number, lng: number) => {
+    if (isAdjustingEditOnMap && editFence) {
+      setEdFenceLat(lat);
+      setEdFenceLng(lng);
+    } else {
+      setFenceLat(lat);
+      setFenceLng(lng);
+    }
+  };
+
+  const handleCreateGeofence = async (e: FormEvent) => {
+    e.preventDefault();
     await api.post('/geofences', {
       name: fenceName,
-      center_lat: lat,
-      center_lng: lng,
+      center_lat: fenceLat,
+      center_lng: fenceLng,
       radius_meters: fenceRadius,
       is_active: true,
     });
     setFenceName('');
+    setPlaceQuery('');
+    setPlaceResults([]);
     setShowFenceForm(false);
+    setIsPickingGeofence(false);
     onRefresh();
   };
 
@@ -477,7 +599,45 @@ export function TelemetryView({
             geofences={geofences}
             routePoints={routePoints}
             activeReplayIndex={routePoints.length > 0 ? replayIndex : null}
+            draftGeofence={
+              isAdjustingEditOnMap && editFence
+                ? {
+                    lat: edFenceLat,
+                    lng: edFenceLng,
+                    radiusMeters: edFenceRadius,
+                    name: edFenceName,
+                  }
+                : showFenceForm
+                  ? {
+                      lat: fenceLat,
+                      lng: fenceLng,
+                      radiusMeters: fenceRadius,
+                      name: fenceName,
+                    }
+                  : null
+            }
+            isPickingGeofence={isPickingGeofence || isAdjustingEditOnMap}
+            onPickGeofenceLocation={handlePickGeofenceLocation}
+            focusCoords={focusCoords}
           />
+
+          {isAdjustingEditOnMap && editFence && (
+            <div className="absolute bottom-12 left-1/2 z-[400] flex -translate-x-1/2 items-center gap-2 rounded-lg border border-secondary/40 bg-surface-container-lowest/95 px-3 py-2 text-xs shadow-lg backdrop-blur-md">
+              <span className="font-semibold text-on-surface">
+                Edit: {edFenceName} ({edFenceLat.toFixed(5)}, {edFenceLng.toFixed(5)})
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAdjustingEditOnMap(false);
+                  setFenceManagerOpen(true);
+                }}
+                className="rounded bg-secondary px-2.5 py-1 font-semibold text-white"
+              >
+                Selesai &amp; Kembali
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Telemetry Inspector (Only shown when a fleet unit is selected) */}
@@ -661,8 +821,12 @@ export function TelemetryView({
                   {canControlOps && (
                     <button
                       type="button"
-                      onClick={() => setShowFenceForm((s) => !s)}
-                      className="flex items-center justify-center gap-1.5 rounded border border-outline-variant px-2.5 py-2 text-xs font-semibold text-on-surface hover:border-secondary hover:bg-secondary-fixed/30"
+                      onClick={openCreateGeofence}
+                      className={`flex items-center justify-center gap-1.5 rounded border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                        showFenceForm
+                          ? 'border-secondary bg-secondary-fixed/50 text-on-secondary-container'
+                          : 'border-outline-variant text-on-surface hover:border-secondary hover:bg-secondary-fixed/30'
+                      }`}
                     >
                       <Shield className="h-3.5 w-3.5 text-secondary" /> + Geofence
                     </button>
@@ -767,11 +931,104 @@ export function TelemetryView({
                 {showFenceForm && canControlOps && (
                   <form
                     onSubmit={handleCreateGeofence}
-                    className="space-y-2 rounded border border-surface-container bg-surface-container-low p-2.5"
+                    className="space-y-2.5 rounded border border-secondary/30 bg-surface-container-low p-2.5"
                   >
-                    <span className="label-caps block text-on-surface-variant">
-                      Tambah Geofence (Center Unit)
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="label-caps text-on-surface-variant">
+                        Tambah Geofence Interaktif
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowFenceForm(false);
+                          setIsPickingGeofence(false);
+                        }}
+                        className="rounded p-0.5 text-on-surface-variant hover:bg-surface-container"
+                        title="Tutup Form"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Pencarian Alamat / Nama Tempat */}
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2 top-2 h-3.5 w-3.5 text-on-surface-variant" />
+                      <input
+                        type="text"
+                        placeholder="Cari alamat / lokasi (mis: Bandara Soetta)..."
+                        value={placeQuery}
+                        onChange={(e) => setPlaceQuery(e.target.value)}
+                        className="h-8 w-full rounded border border-outline-variant bg-white pl-7 pr-2 text-xs text-on-surface"
+                      />
+                      {searchingPlace && (
+                        <span className="absolute right-2 top-2 text-[10px] text-on-surface-variant">
+                          Mencari...
+                        </span>
+                      )}
+                      {placeResults.length > 0 && (
+                        <div className="absolute left-0 right-0 top-9 z-20 max-h-44 overflow-y-auto rounded border border-outline-variant bg-white shadow-lg">
+                          {placeResults.map((place, idx) => (
+                            <button
+                              key={`${place.lat}-${place.lng}-${idx}`}
+                              type="button"
+                              onClick={() => handleSelectPlace(place)}
+                              className="flex w-full items-start gap-2 border-b border-surface-container px-2.5 py-1.5 text-left text-xs last:border-b-0 hover:bg-secondary-fixed/30"
+                            >
+                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary" />
+                              <span className="min-w-0">
+                                <span className="block truncate font-semibold text-on-surface">
+                                  {place.label}
+                                </span>
+                                {place.sublabel && (
+                                  <span className="block truncate text-[10px] text-on-surface-variant">
+                                    {place.sublabel}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Quick Actions: Pilih di Peta / Posisi Unit */}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsPickingGeofence((p) => !p)}
+                        className={`flex items-center justify-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                          isPickingGeofence
+                            ? 'border-secondary bg-secondary text-white'
+                            : 'border-outline-variant bg-white text-on-surface hover:bg-surface-container'
+                        }`}
+                      >
+                        <Crosshair className="h-3 w-3" />
+                        {isPickingGeofence ? 'Mode Klik Aktif' : 'Pilih di Peta'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const lat = selectedVehicle?.last_latitude ?? -6.2088;
+                          const lng = selectedVehicle?.last_longitude ?? 106.8456;
+                          setFenceLat(lat);
+                          setFenceLng(lng);
+                          setFocusCoords({ lat, lng, zoom: 13 });
+                        }}
+                        className="flex items-center justify-center gap-1 rounded border border-outline-variant bg-white px-2 py-1 text-[11px] font-semibold text-on-surface hover:bg-surface-container"
+                      >
+                        <Navigation className="h-3 w-3 text-secondary" />
+                        Posisi Unit
+                      </button>
+                    </div>
+
+                    {/* Koordinat Terpilih (Read-Only) */}
+                    <div className="flex items-center justify-between rounded bg-surface-container px-2 py-1 font-telemetry text-[11px] text-on-surface-variant">
+                      <span>Pusat Zona:</span>
+                      <span className="font-semibold text-on-surface">
+                        {fenceLat.toFixed(5)}, {fenceLng.toFixed(5)}
+                      </span>
+                    </div>
+
                     <input
                       type="text"
                       placeholder="Nama Zona (mis: Jabodetabek)"
@@ -780,6 +1037,42 @@ export function TelemetryView({
                       required
                       className="h-8 w-full rounded border border-outline-variant bg-white px-2 text-xs"
                     />
+
+                    {/* Radius Slider + Preset + Input */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-on-surface-variant">Radius Zona</span>
+                        <span className="font-telemetry font-semibold text-on-surface">
+                          {(fenceRadius / 1000).toFixed(1)} km ({fenceRadius.toLocaleString('id-ID')} m)
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={500}
+                        max={50000}
+                        step={500}
+                        value={Math.min(50000, fenceRadius)}
+                        onChange={(e) => setFenceRadius(Number(e.target.value))}
+                        className="w-full accent-secondary"
+                      />
+                      <div className="flex flex-wrap gap-1">
+                        {[500, 1000, 5000, 15000, 25000].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setFenceRadius(preset)}
+                            className={`rounded px-1.5 py-0.5 font-telemetry text-[10px] font-semibold ${
+                              fenceRadius === preset
+                                ? 'bg-secondary text-white'
+                                : 'bg-white text-on-surface-variant hover:bg-surface-container'
+                            }`}
+                          >
+                            {preset >= 1000 ? `${preset / 1000}km` : `${preset}m`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <div className="flex gap-2">
                       <input
                         type="number"
@@ -792,7 +1085,7 @@ export function TelemetryView({
                       />
                       <button
                         type="submit"
-                        className="h-8 rounded bg-primary-slate px-3 text-xs font-semibold text-white"
+                        className="h-8 rounded bg-primary-slate px-3 text-xs font-semibold text-white hover:bg-primary-slate/90"
                       >
                         Simpan
                       </button>
@@ -926,10 +1219,24 @@ export function TelemetryView({
                   />
                   Zona Aktif Memicu Alert
                 </label>
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setEditFence(null)}
+                    onClick={() => {
+                      setIsAdjustingEditOnMap(true);
+                      setFenceManagerOpen(false);
+                      setFocusCoords({ lat: edFenceLat, lng: edFenceLng, zoom: 13 });
+                    }}
+                    className="flex h-8 items-center gap-1 rounded border border-secondary/50 bg-secondary-fixed/30 px-3 text-xs font-semibold text-secondary"
+                  >
+                    <Crosshair className="h-3.5 w-3.5" /> Sesuaikan di Peta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditFence(null);
+                      setIsAdjustingEditOnMap(false);
+                    }}
                     className="h-8 rounded border border-outline-variant px-3 text-xs font-semibold text-on-surface"
                   >
                     Batal

@@ -24,17 +24,27 @@ interface SidebarProps {
   onToggleCollapse: () => void;
 }
 
+function formatWibTime(): string {
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date());
+}
+
 export function Sidebar({
   user,
   unitCount,
   collapsed,
   onToggleCollapse,
 }: SidebarProps) {
-  const [utcTime, setUtcTime] = useState(() => new Date().toISOString().slice(11, 19));
+  const [wibTime, setWibTime] = useState(formatWibTime);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setUtcTime(new Date().toISOString().slice(11, 19));
+      setWibTime(formatWibTime());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -186,7 +196,7 @@ export function Sidebar({
       <div className="flex flex-col gap-2 bg-surface-container-lowest/40 p-2.5">
         {collapsed ? (
           <div
-            title={`14ms • ${utcTime} UTC • ${unitCount} Units Online • Uptime 99.98%`}
+            title={`14ms • ${wibTime} WIB • ${unitCount} Units Online • Uptime 99.98%`}
             className="flex items-center justify-center rounded bg-surface-container p-2 text-secondary"
           >
             <Activity className="h-4 w-4" />
@@ -195,9 +205,9 @@ export function Sidebar({
           <>
             <div className="flex items-center justify-between rounded bg-surface-container p-2">
               <div className="flex flex-col">
-                <span className="label-caps text-on-surface-variant">UTC System Ping</span>
+                <span className="label-caps text-on-surface-variant">System Ping</span>
                 <span className="font-telemetry text-xs font-semibold text-on-surface">
-                  14ms • {utcTime} UTC
+                  14ms • {wibTime} WIB
                 </span>
               </div>
               <Activity className="h-4 w-4 text-secondary" />
