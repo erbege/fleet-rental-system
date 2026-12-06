@@ -21,6 +21,10 @@ interface SidebarProps {
   user: User;
   unitCount: number;
   collapsed: boolean;
+  pingMs?: number | null;
+  uptimePct?: number | null;
+  serverUptimeLabel?: string | null;
+  serverProcessingMs?: number | null;
   onToggleCollapse: () => void;
 }
 
@@ -38,6 +42,10 @@ export function Sidebar({
   user,
   unitCount,
   collapsed,
+  pingMs = null,
+  uptimePct = null,
+  serverUptimeLabel = null,
+  serverProcessingMs = null,
   onToggleCollapse,
 }: SidebarProps) {
   const [wibTime, setWibTime] = useState(formatWibTime);
@@ -193,32 +201,67 @@ export function Sidebar({
       </div>
 
       {/* System Telemetry Footer */}
-      <div className="flex flex-col gap-2 bg-surface-container-lowest/40 p-2.5">
-        {collapsed ? (
-          <div
-            title={`14ms • ${wibTime} WIB • ${unitCount} Units Online • Uptime 99.98%`}
-            className="flex items-center justify-center rounded bg-surface-container p-2 text-secondary"
-          >
-            <Activity className="h-4 w-4" />
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center justify-between rounded bg-surface-container p-2">
-              <div className="flex flex-col">
-                <span className="label-caps text-on-surface-variant">System Ping</span>
-                <span className="font-telemetry text-xs font-semibold text-on-surface">
-                  14ms • {wibTime} WIB
-                </span>
+      {(() => {
+        const pingDisplay = pingMs !== null ? `${pingMs}ms` : '...';
+        const uptimeDisplay =
+          uptimePct !== null ? `${uptimePct.toFixed(2)}%` : '...';
+        const uptimeFooterText = serverUptimeLabel
+          ? `UP ${serverUptimeLabel} • ${uptimePct !== null ? `${uptimePct.toFixed(0)}%` : '...'}`
+          : `UPTIME ${uptimeDisplay}`;
+        const tooltipText = [
+          `Ping API: ${pingDisplay}`,
+          serverProcessingMs !== null ? `Backend/DB: ${serverProcessingMs}ms` : null,
+          `${wibTime} WIB`,
+          `${unitCount} Units Online`,
+          `API Uptime: ${uptimeDisplay}`,
+          serverUptimeLabel ? `OS Server Uptime: ${serverUptimeLabel}` : null,
+        ]
+          .filter(Boolean)
+          .join(' • ');
+
+        return (
+          <div className="flex flex-col gap-2 bg-surface-container-lowest/40 p-2.5">
+            {collapsed ? (
+              <div
+                title={tooltipText}
+                className="flex items-center justify-center rounded bg-surface-container p-2 text-secondary"
+              >
+                <Activity className="h-4 w-4" />
               </div>
-              <Activity className="h-4 w-4 text-secondary" />
-            </div>
-            <div className="flex items-center justify-between px-1 text-on-surface-variant">
-              <span className="label-caps">{unitCount} Units Online</span>
-              <span className="label-caps text-on-tertiary-container">Uptime 99.98%</span>
-            </div>
-          </>
-        )}
-      </div>
+            ) : (
+              <>
+                <div
+                  title={tooltipText}
+                  className="flex items-center justify-between rounded bg-surface-container p-2"
+                >
+                  <div className="flex flex-col">
+                    <span className="label-caps text-on-surface-variant">System Ping</span>
+                    <span className="font-telemetry text-xs font-semibold text-on-surface">
+                      {pingDisplay} • {wibTime} WIB
+                    </span>
+                  </div>
+                  <Activity className="h-4 w-4 text-secondary" />
+                </div>
+                <div
+                  title={tooltipText}
+                  className="flex items-center justify-between px-1 text-on-surface-variant"
+                >
+                  <span className="label-caps">{unitCount} Units Online</span>
+                  <span
+                    className={`label-caps ${
+                      uptimePct !== null && uptimePct < 95
+                        ? 'text-error'
+                        : 'text-on-tertiary-container'
+                    }`}
+                  >
+                    {uptimeFooterText}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
     </aside>
   );
 }

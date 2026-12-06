@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { CheckCircle2, ClipboardCheck, FileText, Printer, ShieldCheck, X } from 'lucide-react';
 import type { DepositReconciliationItem } from '../lib/api';
 import { formatAuditDateTime } from '../lib/formatDate';
+import { PrintableDepositAuditModal } from './PrintableDepositAuditModal';
 import { StatusChip } from './StatusChip';
 
 interface DepositReconciliationDetailModalProps {
@@ -23,6 +25,7 @@ export function DepositReconciliationDetailModal({
   onClose,
   onStartReconcile,
 }: DepositReconciliationDetailModalProps) {
+  const [printOpen, setPrintOpen] = useState(false);
   if (!item) return null;
 
   const conservationGap =
@@ -315,7 +318,7 @@ export function DepositReconciliationDetailModal({
         <div className="no-print flex flex-wrap items-center justify-end gap-2 border-t border-surface-container pt-3">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setPrintOpen(true)}
             className="inline-flex items-center gap-1.5 rounded border border-outline-variant px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
           >
             <Printer className="h-3.5 w-3.5 text-on-surface-variant" /> Cetak Audit Deposit
@@ -341,6 +344,12 @@ export function DepositReconciliationDetailModal({
           </button>
         </div>
       </div>
+
+      <PrintableDepositAuditModal
+        item={item}
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+      />
     </div>
   );
 }

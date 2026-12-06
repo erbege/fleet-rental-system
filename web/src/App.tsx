@@ -89,6 +89,10 @@ export function App() {
   const [incidentDrawerOpen, setIncidentDrawerOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+  const [systemPingMs, setSystemPingMs] = useState<number | null>(null);
+  const [serverProcessingMs, setServerProcessingMs] = useState<number | null>(null);
+  const [serverUptimeLabel, setServerUptimeLabel] = useState<string | null>(null);
+  const [uptimeStats, setUptimeStats] = useState<{ ok: number; total: number }>({ ok: 0, total: 0 });
   const tickInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -106,15 +110,28 @@ export function App() {
   }, [sidebarCollapsed]);
 
   const loadData = useCallback(async (_currentUser: User) => {
-    const res = await api.get('/dashboard/bootstrap');
-    const data = res.data;
-    setVehicles(data.vehicles ?? []);
-    setAlerts(data.alerts ?? []);
-    setRentals(data.rentals ?? []);
-    setIncidents(data.incidents ?? []);
-    setGeofences(data.geofences ?? []);
-    setReport(data.report ?? null);
-    setTransactions(data.transactions ?? []);
+    const t0 = performance.now();
+    try {
+      const res = await api.get('/dashboard/bootstrap');
+      const rtt = Math.max(1, Math.round(performance.now() - t0));
+      setSystemPingMs(rtt);
+      setUptimeStats((prev) => ({ ok: prev.ok + 1, total: prev.total + 1 }));
+      const data = res.data;
+      setVehicles(data.vehicles ?? []);
+      setAlerts(data.alerts ?? []);
+      setRentals(data.rentals ?? []);
+      setIncidents(data.incidents ?? []);
+      setGeofences(data.geofences ?? []);
+      setReport(data.report ?? null);
+      setTransactions(data.transactions ?? []);
+      if (data.system_health) {
+        setServerProcessingMs(data.system_health.server_processing_ms ?? null);
+        setServerUptimeLabel(data.system_health.server_uptime_label ?? null);
+      }
+    } catch (err) {
+      setUptimeStats((prev) => ({ ok: prev.ok, total: prev.total + 1 }));
+      throw err;
+    }
   }, []);
 
   useEffect(() => {
@@ -135,14 +152,24 @@ export function App() {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'hidden' || tickInFlightRef.current) return;
       tickInFlightRef.current = true;
+      const t0 = performance.now();
       api
         .get('/telemetry/tick')
         .then((res) => {
+          const rtt = Math.max(1, Math.round(performance.now() - t0));
+          setSystemPingMs(rtt);
+          setUptimeStats((prev) => ({ ok: prev.ok + 1, total: prev.total + 1 }));
           setVehicles(res.data.vehicles ?? []);
           setAlerts(res.data.alerts ?? []);
           setIncidents(res.data.incidents ?? []);
+          if (res.data.system_health) {
+            setServerProcessingMs(res.data.system_health.server_processing_ms ?? null);
+            setServerUptimeLabel(res.data.system_health.server_uptime_label ?? null);
+          }
         })
-        .catch(() => {})
+        .catch(() => {
+          setUptimeStats((prev) => ({ ok: prev.ok, total: prev.total + 1 }));
+        })
         .finally(() => {
           tickInFlightRef.current = false;
         });
@@ -261,6 +288,10 @@ export function App() {
           user={user}
           unitCount={vehicles.length}
           collapsed={sidebarCollapsed}
+          pingMs={systemPingMs}
+          uptimePct={uptimeStats.total > 0 ? (uptimeStats.ok / uptimeStats.total) * 100 : null}
+          serverUptimeLabel={serverUptimeLabel}
+          serverProcessingMs={serverProcessingMs}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         />
       </div>

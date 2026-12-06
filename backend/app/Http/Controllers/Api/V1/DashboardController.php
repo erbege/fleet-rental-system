@@ -26,6 +26,7 @@ class DashboardController extends Controller
      */
     public function bootstrap(Request $request): JsonResponse
     {
+        $startedAt = microtime(true);
         $user = $request->user();
         $user->loadMissing('roles');
 
@@ -42,6 +43,7 @@ class DashboardController extends Controller
                 $canViewFinance,
                 $canViewSensitive,
                 $canViewFinancial,
+                $startedAt,
             );
         }
 
@@ -94,6 +96,7 @@ class DashboardController extends Controller
             'geofences' => $geofences,
             'report' => $report,
             'transactions' => $transactions,
+            'system_health' => self::collectSystemHealth($startedAt),
         ]);
     }
 
@@ -102,6 +105,7 @@ class DashboardController extends Controller
      */
     public function telemetryTick(Request $request): JsonResponse
     {
+        $startedAt = microtime(true);
         $user = $request->user();
         $user->loadMissing('roles');
         $canViewImei = $user->checkPermissionTo('vehicles.view_imei');
@@ -212,6 +216,7 @@ class DashboardController extends Controller
                 fn (array $v) => VehicleController::maskImeiOnPayload($v, $canViewImei),
                 $payload['vehicles'] ?? []
             );
+            $payload['system_health'] = self::collectSystemHealth($startedAt);
 
             return response()->json($payload);
         }
@@ -239,6 +244,7 @@ class DashboardController extends Controller
             'vehicles' => $vehicles,
             'alerts' => $alerts,
             'incidents' => $incidents,
+            'system_health' => self::collectSystemHealth($startedAt),
         ]);
     }
 
@@ -248,6 +254,7 @@ class DashboardController extends Controller
         bool $canViewFinance,
         bool $canViewSensitive,
         bool $canViewFinancial,
+        float $startedAt,
     ): JsonResponse {
         $row = DB::selectOne("
             SELECT json_build_object(
@@ -486,7 +493,46 @@ class DashboardController extends Controller
             return $tx;
         }, $payload['transactions'] ?? []);
 
+        $payload['system_health'] = self::collectSystemHealth($startedAt);
+
         return response()->json($payload);
+    }
+
+    /**
+     * @return array{server_time: string, server_processing_ms: float, server_uptime_seconds: int|null, server_uptime_label: string|null}
+     */
+    private static function collectSystemHealth(float $startedAt): array
+    {
+        $uptimeSeconds = null;
+        $uptimeLabel = null;
+
+        if (@is_readable('/proc/uptime')) {
+            $raw = @file_get_contents('/proc/uptime');
+            if ($raw !== false) {
+                $parts = explode(' ', trim($raw));
+                if (isset($parts[0]) && is_numeric($parts[0])) {
+                    $uptimeSeconds = max(0, (int) floor((float) $parts[0]));
+                    $days = intdiv($uptimeSeconds, 86400);
+                    $hours = intdiv($uptimeSeconds % 86400, 3600);
+                    $minutes = intdiv($uptimeSeconds % 3600, 60);
+
+                    if ($days > 0) {
+                        $uptimeLabel = "{$days}h {$hours}j";
+                    } elseif ($hours > 0) {
+                        $uptimeLabel = "{$hours}j {$minutes}m";
+                    } else {
+                        $uptimeLabel = "{$minutes}m";
+                    }
+                }
+            }
+        }
+
+        return [
+            'server_time' => now()->toIso8601String(),
+            'server_processing_ms' => round((microtime(true) - $startedAt) * 1000, 1),
+            'server_uptime_seconds' => $uptimeSeconds,
+            'server_uptime_label' => $uptimeLabel,
+        ];
     }
 
     private static function safeDecrypt(?string $encrypted, ?string $fallback): ?string

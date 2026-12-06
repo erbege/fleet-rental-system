@@ -70,6 +70,8 @@ export function MasterOpsView({
   const [drvPhotoUrl, setDrvPhotoUrl] = useState('');
   const [photoDriverTarget, setPhotoDriverTarget] = useState<Driver | null>(null);
   const [editDriverPhotoUrl, setEditDriverPhotoUrl] = useState('');
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
   const [editDriverTarget, setEditDriverTarget] = useState<Driver | null>(null);
   const [edDrvCode, setEdDrvCode] = useState('');
   const [edDrvName, setEdDrvName] = useState('');
@@ -405,13 +407,24 @@ export function MasterOpsView({
 
   const handleSaveDriverPhoto = async (e: FormEvent) => {
     e.preventDefault();
-    if (!photoDriverTarget) return;
-    await api.patch(`/drivers/${photoDriverTarget.id}`, {
-      photo_url: editDriverPhotoUrl || null,
-    });
-    setPhotoDriverTarget(null);
-    loadAll();
-    onRefresh();
+    if (!photoDriverTarget || savingPhoto) return;
+    setSavingPhoto(true);
+    setPhotoError('');
+    try {
+      await api.patch(`/drivers/${photoDriverTarget.id}`, {
+        photo_url: editDriverPhotoUrl || null,
+      });
+      setPhotoDriverTarget(null);
+      await loadAll();
+      onRefresh();
+    } catch (err: unknown) {
+      setPhotoError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+          'Gagal menyimpan foto pengemudi.'
+      );
+    } finally {
+      setSavingPhoto(false);
+    }
   };
 
   const openEditDriverModal = (d: Driver) => {
@@ -907,6 +920,7 @@ export function MasterOpsView({
                             onClick={() => {
                               setPhotoDriverTarget(d);
                               setEditDriverPhotoUrl(d.photo_url ?? '');
+                              setPhotoError('');
                             }}
                             className="ml-1 whitespace-nowrap rounded border border-outline-variant px-2 py-0.5 text-[10px] font-semibold text-on-surface hover:border-secondary hover:bg-secondary/5"
                           >
@@ -2147,6 +2161,12 @@ export function MasterOpsView({
               hint="Ditampilkan pada Telemetry Inspector saat supir bertugas"
             />
 
+            {photoError && (
+              <p className="rounded bg-error-container px-3 py-1.5 text-xs text-error">
+                {photoError}
+              </p>
+            )}
+
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -2157,9 +2177,10 @@ export function MasterOpsView({
               </button>
               <button
                 type="submit"
-                className="rounded bg-secondary px-4 py-1.5 text-xs font-semibold text-white"
+                disabled={savingPhoto}
+                className="rounded bg-secondary px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
-                Simpan Foto
+                {savingPhoto ? 'Menyimpan...' : 'Simpan Foto'}
               </button>
             </div>
           </form>

@@ -295,16 +295,22 @@ class MasterOpsController extends Controller
         $payload = json_decode($row->payload, true);
         $payload['drivers'] = array_map(function (array $d) use ($canViewFinancial): array {
             $licenseRaw = $this->decryptSafe($d['license_number_encrypted'] ?? null);
-            $phoneRaw = $canViewFinancial ? $this->decryptSafe($d['phone_encrypted'] ?? null) : null;
-            $bankRaw = $canViewFinancial ? $this->decryptSafe($d['bank_account_info_encrypted'] ?? null) : null;
+            $phoneRaw = $canViewFinancial
+                ? $this->decryptSafe($d['phone_encrypted'] ?? null, $d['phone_masked'] ?? null)
+                : null;
+            $bankRaw = $canViewFinancial
+                ? $this->decryptSafe($d['bank_account_info_encrypted'] ?? null)
+                : null;
 
             return [
                 'id' => $d['id'],
                 'driver_code' => $d['driver_code'],
                 'name' => $d['name'],
                 'photo_url' => $d['photo_url'],
-                'phone' => $canViewFinancial ? $phoneRaw : $d['phone_masked'],
-                'license_number' => $canViewFinancial ? $licenseRaw : DataMasker::maskIdentity($licenseRaw),
+                'phone' => $canViewFinancial ? ($phoneRaw ?? $d['phone_masked']) : $d['phone_masked'],
+                'license_number' => $licenseRaw !== null
+                    ? ($canViewFinancial ? $licenseRaw : DataMasker::maskIdentity($licenseRaw))
+                    : '********',
                 'license_type' => $d['license_type'],
                 'employment_type' => $d['employment_type'],
                 'pay_cycle' => $d['pay_cycle'],
@@ -321,15 +327,31 @@ class MasterOpsController extends Controller
         return response()->json($payload);
     }
 
-    private function decryptSafe(?string $cipher): ?string
+    private function decryptSafe(?string $cipher, ?string $fallback = null): ?string
     {
         if (! $cipher) {
-            return null;
+            return $fallback;
         }
         try {
             return Crypt::decryptString($cipher);
         } catch (\Throwable) {
+            if (self::looksLikeEncryptedPayload($cipher)) {
+                return $fallback;
+            }
+
             return $cipher;
         }
+    }
+
+    private static function looksLikeEncryptedPayload(string $value): bool
+    {
+        if (! str_starts_with($value, 'eyJ')) {
+            return false;
+        }
+
+        $decoded = json_decode((string) base64_decode($value, true), true);
+
+        return is_array($decoded)
+            && isset($decoded['iv'], $decoded['value'], $decoded['mac']);
     }
 }
