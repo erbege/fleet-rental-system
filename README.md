@@ -41,6 +41,9 @@ Dibangun dengan prinsip **Financial Integrity & Operational Traceability**:
 
 ---
 
+<img width="1366" height="650" alt="image" src="https://github.com/user-attachments/assets/c3937f78-c4f1-40f9-ad8f-6c1ee9158fd4" />
+
+
 ## 🚀 Fitur-Fitur Unggulan
 
 ### 1. 🛰️ Live GPS Telemetry, Geofencing & Anti-Theft
