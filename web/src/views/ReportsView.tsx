@@ -92,6 +92,8 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
   const [simDate, setSimDate] = useState(() => toYmd(new Date()));
   const [runningCron, setRunningCron] = useState(false);
   const [cronResultMsg, setCronResultMsg] = useState('');
+  const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const [executive, setExecutive] = useState<ReportExecutiveResponse | null>(null);
   const [utilization, setUtilization] = useState<ReportFleetUtilizationResponse | null>(null);
@@ -465,58 +467,295 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
             </div>
           )}
 
-          {/* Cashflow Trend */}
+          {/* Cashflow Trend (Vertical Bar / Line Chart with Toggle) */}
           <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-5">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-secondary" />
+                {chartType === 'bar' ? (
+                  <BarChart3 className="h-4 w-4 text-secondary" />
+                ) : (
+                  <TrendingUp className="h-4 w-4 text-secondary" />
+                )}
                 <h2 className="label-caps text-on-surface-variant">
-                  Tren Pemasukan vs Pengeluaran ({executive.period.start_date} s/d{' '}
-                  {executive.period.end_date})
+                  Tren Pemasukan vs Pengeluaran ({formatAuditDate(executive.period.start_date)} s/d{' '}
+                  {formatAuditDate(executive.period.end_date)})
                 </h2>
               </div>
-              <div className="flex items-center gap-3 text-[11px]">
-                <span className="inline-flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm bg-[#009668]" /> Pemasukan
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm bg-error" /> Pengeluaran
                 </span>
+                <div className="no-print inline-flex rounded-md border border-outline-variant bg-surface-container-low p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setChartType('bar')}
+                    className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      chartType === 'bar'
+                        ? 'bg-primary-slate text-white shadow-xs'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    <BarChart3 className="h-3 w-3" /> Batang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartType('line')}
+                    className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      chartType === 'line'
+                        ? 'bg-primary-slate text-white shadow-xs'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    <TrendingUp className="h-3 w-3" /> Garis
+                  </button>
+                </div>
               </div>
             </div>
             {executive.cashflow_trend.length === 0 ? (
               <p className="py-6 text-center text-xs text-on-surface-variant">
                 Belum ada transaksi terealisasi pada rentang filter ini.
               </p>
-            ) : (
-              <div className="space-y-2">
-                {executive.cashflow_trend.map((pt) => (
-                  <div key={pt.period} className="grid grid-cols-12 items-center gap-2 text-xs">
-                    <div className="col-span-2 font-telemetry font-semibold text-on-surface">
-                      {pt.label}
-                    </div>
-                    <div className="col-span-7 space-y-1">
-                      <div className="h-2 w-full overflow-hidden rounded bg-surface-container-low">
-                        <div
-                          className="h-full bg-[#009668]"
-                          style={{ width: `${Math.min(100, (pt.income / maxCashflowVal) * 100)}%` }}
-                        />
+            ) : (() => {
+              const rows = executive.cashflow_trend;
+              const formatCompactRp = (val: number) => {
+                if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1).replace('.0', '')} jt`;
+                if (val >= 1_000) return `${Math.round(val / 1_000)} rb`;
+                return String(Math.round(val));
+              };
+              const hovered = hoveredIdx !== null ? rows[hoveredIdx] : null;
+
+              if (chartType === 'bar') {
+                return (
+                  <div className="space-y-2">
+                    <div className="flex h-64 gap-3 pt-2">
+                      {/* Y-Axis Scale */}
+                      <div className="flex h-full flex-col justify-between pb-6 text-right font-telemetry text-[10px] text-on-surface-variant">
+                        <span>{formatCompactRp(maxCashflowVal)}</span>
+                        <span>{formatCompactRp(maxCashflowVal * 0.75)}</span>
+                        <span>{formatCompactRp(maxCashflowVal * 0.5)}</span>
+                        <span>{formatCompactRp(maxCashflowVal * 0.25)}</span>
+                        <span>0</span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded bg-surface-container-low">
-                        <div
-                          className="h-full bg-error"
-                          style={{ width: `${Math.min(100, (pt.expense / maxCashflowVal) * 100)}%` }}
-                        />
+                      {/* Vertical Bars Canvas */}
+                      <div className="relative flex-1 overflow-x-auto">
+                        <div className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                          {[0, 1, 2, 3, 4].map((g) => (
+                            <div key={g} className="w-full border-t border-dashed border-surface-container" />
+                          ))}
+                        </div>
+                        <div className="relative z-10 flex h-full min-w-full items-end gap-2">
+                          {rows.map((pt, idx) => {
+                            const incPct = pt.income > 0 ? Math.max(3, (pt.income / maxCashflowVal) * 100) : 0;
+                            const expPct = pt.expense > 0 ? Math.max(3, (pt.expense / maxCashflowVal) * 100) : 0;
+                            const isHovered = hoveredIdx === idx;
+                            return (
+                              <div
+                                key={pt.period}
+                                onMouseEnter={() => setHoveredIdx(idx)}
+                                onMouseLeave={() => setHoveredIdx(null)}
+                                className={`flex h-full min-w-[44px] flex-1 flex-col items-center justify-end rounded px-1 transition-colors ${
+                                  isHovered ? 'bg-surface-container-low/80' : ''
+                                }`}
+                              >
+                                <div className="flex h-full w-full items-end justify-center gap-1 pb-1">
+                                  <div
+                                    className="w-3.5 rounded-t bg-[#009668] transition-all duration-300 sm:w-4"
+                                    style={{ height: `${incPct}%` }}
+                                    title={`Pemasukan ${pt.label}: Rp ${pt.income.toLocaleString('id-ID')}`}
+                                  />
+                                  <div
+                                    className="w-3.5 rounded-t bg-error transition-all duration-300 sm:w-4"
+                                    style={{ height: `${expPct}%` }}
+                                    title={`Pengeluaran ${pt.label}: Rp ${pt.expense.toLocaleString('id-ID')}`}
+                                  />
+                                </div>
+                                <span className="h-5 whitespace-nowrap pt-1 font-telemetry text-[10px] font-semibold text-on-surface-variant">
+                                  {pt.label}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
-                    <div className="col-span-3 text-right font-telemetry text-[11px]">
-                      <div className="text-[#009668]">+Rp {pt.income.toLocaleString('id-ID')}</div>
-                      <div className="text-error">-Rp {pt.expense.toLocaleString('id-ID')}</div>
-                    </div>
+                    {hovered && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-surface-container bg-surface-container-low px-3 py-1.5 font-telemetry text-[11px]">
+                        <span className="font-bold text-on-surface">Periode {hovered.label}</span>
+                        <div className="flex flex-wrap items-center gap-4">
+                          <span className="text-[#009668]">
+                            Pemasukan: +Rp {hovered.income.toLocaleString('id-ID')}
+                          </span>
+                          <span className="text-error">
+                            Pengeluaran: -Rp {hovered.expense.toLocaleString('id-ID')}
+                          </span>
+                          <span className="font-bold text-on-surface">
+                            Net: Rp {hovered.net_profit.toLocaleString('id-ID')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
+                );
+              }
+
+              // Line Chart SVG
+              const svgW = 760;
+              const svgH = 220;
+              const padL = 52;
+              const padR = 20;
+              const padT = 16;
+              const padB = 28;
+              const plotW = svgW - padL - padR;
+              const plotH = svgH - padT - padB;
+              const count = rows.length;
+              const getX = (i: number) =>
+                count === 1 ? padL + plotW / 2 : padL + (i / (count - 1)) * plotW;
+              const getY = (val: number) =>
+                padT + plotH - Math.min(1, Math.max(0, val / maxCashflowVal)) * plotH;
+
+              const incomePoints = rows.map((r, i) => `${getX(i)},${getY(r.income)}`).join(' ');
+              const expensePoints = rows.map((r, i) => `${getX(i)},${getY(r.expense)}`).join(' ');
+              const incomeArea =
+                count > 0
+                  ? `${getX(0)},${padT + plotH} ${incomePoints} ${getX(count - 1)},${padT + plotH}`
+                  : '';
+
+              return (
+                <div className="space-y-2">
+                  <div className="w-full overflow-x-auto">
+                    <svg
+                      viewBox={`0 0 ${svgW} ${svgH}`}
+                      className="h-60 w-full min-w-[520px]"
+                      role="img"
+                      aria-label="Grafik Garis Tren Pemasukan vs Pengeluaran"
+                    >
+                      {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                        const y = padT + plotH * (1 - ratio);
+                        return (
+                          <g key={ratio}>
+                            <line
+                              x1={padL}
+                              y1={y}
+                              x2={svgW - padR}
+                              y2={y}
+                              stroke="currentColor"
+                              className="text-surface-container"
+                              strokeDasharray="4 4"
+                            />
+                            <text
+                              x={padL - 8}
+                              y={y + 3}
+                              textAnchor="end"
+                              className="fill-on-surface-variant font-telemetry text-[10px]"
+                            >
+                              {formatCompactRp(maxCashflowVal * ratio)}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {count > 1 && (
+                        <polygon points={incomeArea} fill="#009668" fillOpacity="0.08" />
+                      )}
+
+                      <polyline
+                        fill="none"
+                        stroke="#009668"
+                        strokeWidth={2.5}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        points={incomePoints}
+                      />
+                      <polyline
+                        fill="none"
+                        stroke="#DC2626"
+                        strokeWidth={2.5}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        points={expensePoints}
+                      />
+
+                      {rows.map((pt, idx) => {
+                        const x = getX(idx);
+                        const yInc = getY(pt.income);
+                        const yExp = getY(pt.expense);
+                        const active = hoveredIdx === idx;
+                        return (
+                          <g
+                            key={pt.period}
+                            onMouseEnter={() => setHoveredIdx(idx)}
+                            onMouseLeave={() => setHoveredIdx(null)}
+                            className="cursor-pointer"
+                          >
+                            {active && (
+                              <line
+                                x1={x}
+                                y1={padT}
+                                x2={x}
+                                y2={padT + plotH}
+                                stroke="currentColor"
+                                className="text-secondary/40"
+                                strokeWidth={1}
+                              />
+                            )}
+                            <circle
+                              cx={x}
+                              cy={yInc}
+                              r={active ? 5.5 : 4}
+                              fill="#009668"
+                              stroke="#ffffff"
+                              strokeWidth={1.5}
+                            />
+                            <circle
+                              cx={x}
+                              cy={yExp}
+                              r={active ? 5.5 : 4}
+                              fill="#DC2626"
+                              stroke="#ffffff"
+                              strokeWidth={1.5}
+                            />
+                            <text
+                              x={x}
+                              y={svgH - 6}
+                              textAnchor="middle"
+                              className="fill-on-surface-variant font-telemetry text-[10px]"
+                            >
+                              {pt.label}
+                            </text>
+                            <rect
+                              x={x - 16}
+                              y={padT}
+                              width={32}
+                              height={plotH + 16}
+                              fill="transparent"
+                            />
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                  {hovered && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-surface-container bg-surface-container-low px-3 py-1.5 font-telemetry text-[11px]">
+                      <span className="font-bold text-on-surface">Periode {hovered.label}</span>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <span className="text-[#009668]">
+                          Pemasukan: +Rp {hovered.income.toLocaleString('id-ID')}
+                        </span>
+                        <span className="text-error">
+                          Pengeluaran: -Rp {hovered.expense.toLocaleString('id-ID')}
+                        </span>
+                        <span className="font-bold text-on-surface">
+                          Net: Rp {hovered.net_profit.toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Package & Billing Cycle Breakdowns */}
