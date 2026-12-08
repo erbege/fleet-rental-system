@@ -89,7 +89,7 @@ export function TopBar({
         sidebarCollapsed ? 'lg:left-16' : 'lg:left-64'
       }`}
     >
-      <div className="flex h-16 w-full items-center justify-between gap-1.5 overflow-hidden px-2.5 sm:gap-2 sm:px-4 lg:px-6">
+      <div className="flex h-16 w-full items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-4 lg:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 lg:gap-4">
           <button
             type="button"
@@ -183,8 +183,8 @@ export function TopBar({
             </span>
           </button>
 
-          {/* Avatar & User Dropdown */}
-          <div ref={dropdownRef} className="relative shrink-0 border-l border-surface-container pl-1.5 sm:pl-3">
+          {/* Avatar & User Dropdown (Desktop only; mobile uses MobileSidebar) */}
+          <div ref={dropdownRef} className="relative hidden shrink-0 border-l border-surface-container pl-3 lg:block">
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
@@ -203,7 +203,7 @@ export function TopBar({
             </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-lg border border-outline-variant/50 bg-surface-container-lowest py-1.5 shadow-xl">
+            <div className="absolute right-0 z-50 mt-2 w-56 rounded-lg border border-outline-variant/50 bg-surface-container-lowest py-1.5 shadow-xl">
               <div className="border-b border-surface-container px-3 py-2">
                 <p className="truncate text-xs font-semibold text-on-surface">{user.name}</p>
                 <p className="truncate font-telemetry text-[11px] text-on-surface-variant">

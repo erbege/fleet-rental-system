@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Car, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import {
   api,
   hasAnyPermission,
@@ -21,6 +20,7 @@ import { TopBar } from './components/TopBar';
 import { AlertDrawer } from './components/AlertDrawer';
 import { IncidentsDrawer } from './components/IncidentsDrawer';
 import { LogoutConfirmModal } from './components/LogoutConfirmModal';
+import { LoginView } from './components/LoginView';
 import { collectOperationalWarnings } from './lib/fleetAlerts';
 
 const TelemetryView = lazy(() =>
@@ -212,79 +212,19 @@ export function App() {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-surface p-4">
-        <form
-          onSubmit={handleLogin}
-          className="w-full max-w-sm rounded-xl border border-surface-container bg-surface-container-lowest p-6 shadow-sm"
-        >
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded bg-primary-container text-white">
-              <Car className="h-5 w-5 text-secondary-container" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-on-surface">AutoFleet.IQ</h1>
-              <p className="label-caps text-on-surface-variant">Fleet &amp; Telemetry Ops</p>
-            </div>
-          </div>
-
-          {error && (
-            <p className="mb-3 rounded bg-error-container p-2 text-xs font-medium text-on-error-container">
-              {error}
-            </p>
-          )}
-
-          <label className="label-caps mb-1 block text-on-surface-variant">Email Operator</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={loggingIn}
-            className="mb-3 h-9 w-full rounded border border-outline-variant bg-surface-container-low px-3 text-sm text-on-surface focus:border-secondary focus:outline-none disabled:opacity-60"
-            required
-          />
-
-          <label className="label-caps mb-1 block text-on-surface-variant">Password</label>
-          <div className="relative mb-4">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loggingIn}
-              className="h-9 w-full rounded border border-outline-variant bg-surface-container-low pl-3 pr-10 text-sm text-on-surface focus:border-secondary focus:outline-none disabled:opacity-60"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              disabled={loggingIn}
-              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-              title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface disabled:pointer-events-none disabled:opacity-50"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loggingIn}
-            aria-busy={loggingIn}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded bg-primary-slate text-xs font-semibold text-white transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-75"
-          >
-            {loggingIn ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-tertiary-emerald" />
-                Memproses Login...
-              </>
-            ) : (
-              <>
-                <Lock className="h-3.5 w-3.5 text-tertiary-emerald" />
-                Masuk Ops Console
-              </>
-            )}
-          </button>
-        </form>
-      </div>
+      <LoginView
+        email={email}
+        password={password}
+        showPassword={showPassword}
+        loggingIn={loggingIn}
+        error={error}
+        theme={theme}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+        onToggleShowPassword={() => setShowPassword((prev) => !prev)}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onSubmit={handleLogin}
+      />
     );
   }
 
@@ -315,7 +255,7 @@ export function App() {
         onLogout={confirmLogout}
       />
 
-      <div className={`transition-all duration-200 lg:pl-64 ${sidebarCollapsed ? 'lg:pl-16' : ''}`}>
+      <div className={`transition-all duration-200 ${sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'}`}>
         <div className="no-print">
           <TopBar
             user={user}
