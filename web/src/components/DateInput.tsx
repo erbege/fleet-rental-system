@@ -233,7 +233,12 @@ function IndonesianDatePicker({
       </div>
 
       {open && !disabled && (
-        <div className="absolute left-0 top-full z-[1300] mt-1 w-64 rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-3 shadow-xl">
+        <>
+          <div
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[1290] bg-primary-slate/40 backdrop-blur-[1px] sm:hidden"
+          />
+          <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[1300] rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-3.5 shadow-2xl sm:inset-auto sm:left-0 sm:top-full sm:mt-1 sm:w-64 sm:rounded-lg sm:p-3 sm:shadow-xl">
           {/* Header Month & Year */}
           <div className="mb-2 flex items-center justify-between gap-1">
             <div className="flex items-center gap-1">
@@ -310,7 +315,7 @@ function IndonesianDatePicker({
                     emitDate(cell.year, cell.month, cell.day);
                     if (!withTime) setOpen(false);
                   }}
-                  className={`rounded py-1 font-telemetry text-[11px] transition-colors ${
+                  className={`min-h-[38px] rounded py-1 font-telemetry text-xs transition-colors sm:min-h-0 sm:text-[11px] ${
                     isSelected
                       ? 'bg-secondary font-bold text-white'
                       : isToday
@@ -386,7 +391,8 @@ function IndonesianDatePicker({
               Hari Ini
             </button>
           </div>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

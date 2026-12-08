@@ -224,7 +224,7 @@ export function UnitProfitabilityAuditModal({
       <div
         id="unit-audit-print-area"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-2xl"
       >
         {/* Top Modal Header */}
         <div className="flex items-start justify-between gap-4 border-b border-surface-container bg-surface-container-lowest px-6 py-4">
@@ -246,6 +246,7 @@ export function UnitProfitabilityAuditModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup audit profitabilitas"
             title="Tutup Modal"
             className="no-print flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
           >
@@ -267,7 +268,7 @@ export function UnitProfitabilityAuditModal({
           ) : data ? (
             <>
               {/* 4 KPI Summary Cards */}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-3.5 shadow-xs">
                   <span className="label-caps text-[10px] text-on-surface-variant">
                     Total Gross Revenue
@@ -343,7 +344,7 @@ export function UnitProfitabilityAuditModal({
               </div>
 
               {/* 2-Column Breakdown & History */}
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {/* Expense Breakdown */}
                 <div className="flex flex-col justify-between rounded-lg border border-surface-container bg-surface-container-lowest p-4">
                   <div>

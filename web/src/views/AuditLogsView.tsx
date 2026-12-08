@@ -97,8 +97,8 @@ export function AuditLogsView({ searchQuery = '' }: AuditLogsViewProps) {
   const hasFilters = Boolean(localSearch || channel !== 'all' || dateFrom || dateTo);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="h-6 w-6 text-secondary" />
           <div>
@@ -176,7 +176,7 @@ export function AuditLogsView({ searchQuery = '' }: AuditLogsViewProps) {
 
       <div className="overflow-hidden rounded-lg border border-surface-container bg-surface-container-lowest">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full card-table text-left text-sm">
             <thead className="border-b border-surface-container bg-surface-container-low">
               <tr>
                 <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Waktu</th>

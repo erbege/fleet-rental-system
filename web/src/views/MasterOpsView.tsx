@@ -603,8 +603,8 @@ export function MasterOpsView({
   };
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">
             Multi-Service Core • Drivers, Tiered Pricing &amp; Prepaid Instruments
@@ -614,7 +614,7 @@ export function MasterOpsView({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded bg-surface-container-low p-1">
+        <div className="flex w-full items-center gap-1.5 overflow-x-auto whitespace-nowrap rounded bg-surface-container-low p-1 lg:w-auto lg:flex-wrap">
           {(
             [
               ['drivers', `Master Supir (${drivers.length})`],
@@ -670,7 +670,7 @@ export function MasterOpsView({
           {showDriverForm && (
             <form
               onSubmit={handleCreateDriver}
-              className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-4"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-4"
             >
               <input
                 type="text"
@@ -840,7 +840,7 @@ export function MasterOpsView({
               />
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full card-table text-left text-sm">
               <thead className="border-b border-surface-container bg-surface-container-low">
                 <tr>
                   <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode</th>
@@ -1015,7 +1015,7 @@ export function MasterOpsView({
             />
           </div>
           <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full card-table text-left text-sm">
             <thead className="border-b border-surface-container bg-surface-container-low">
               <tr>
                 <th className="label-caps px-3 py-2.5 text-on-surface-variant">Unit</th>
@@ -1109,7 +1109,7 @@ export function MasterOpsView({
           {showWalletForm && canManageFinance && (
             <form
               onSubmit={handleCreateWallet}
-              className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-6"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-6"
             >
               <input
                 type="text"
@@ -1174,7 +1174,7 @@ export function MasterOpsView({
             </form>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {wallets.map((w) => (
               <div
                 key={w.id}
@@ -1273,7 +1273,7 @@ export function MasterOpsView({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(
                 [
                   ['hourly_rate', 'Tarif Per Jam (Rp)'],
@@ -1423,7 +1423,7 @@ export function MasterOpsView({
           {showAdvanceForm && (
             <form
               onSubmit={handleIssueAdvance}
-              className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-3"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-3"
             >
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">
@@ -1621,7 +1621,7 @@ export function MasterOpsView({
                   )}
                 </div>
 
-                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="rounded bg-surface-container-low p-2.5 text-xs">
                     <div className="label-caps text-on-surface-variant">Kas Tunai</div>
                     <div className="mt-1 font-telemetry font-bold text-on-surface">
@@ -1668,7 +1668,7 @@ export function MasterOpsView({
 
                 {adv.expenses && adv.expenses.length > 0 && (
                   <div className="mt-3 overflow-x-auto rounded border border-surface-container">
-                    <table className="w-full text-left text-xs">
+                    <table className="card-table w-full text-left text-xs">
                       <thead className="border-b border-surface-container bg-surface-container-low/60">
                         <tr>
                           <th className="px-3 py-1.5 text-on-surface-variant">Kategori</th>
@@ -1744,7 +1744,7 @@ export function MasterOpsView({
           {showTripPayoutForm && (
             <form
               onSubmit={handleGenerateTripPayout}
-              className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-4"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-4"
             >
               <select
                 value={payRentalId}
@@ -1811,7 +1811,7 @@ export function MasterOpsView({
           {showPeriodicForm && canManageFinance && (
             <form
               onSubmit={handleGeneratePeriodicPayout}
-              className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-5"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-5"
             >
               <select
                 value={perDriverId}
@@ -1918,7 +1918,7 @@ export function MasterOpsView({
               />
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full card-table text-left text-sm">
               <thead className="border-b border-surface-container bg-surface-container-low">
                 <tr>
                   <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode Payout</th>
@@ -2033,7 +2033,7 @@ export function MasterOpsView({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">Kategori</label>
                 <select
@@ -2070,7 +2070,7 @@ export function MasterOpsView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">Nominal (Rp)</label>
                 <input
@@ -2196,7 +2196,7 @@ export function MasterOpsView({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveEditDriver}
-            className="max-h-[92vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
+            className="max-h-[92dvh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-surface-container pb-2.5">
               <div>
@@ -2214,7 +2214,7 @@ export function MasterOpsView({
               </button>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">Kode Supir</label>
                 <input
@@ -2492,7 +2492,7 @@ export function MasterOpsView({
               </button>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">Kode Dompet</label>
                 <input

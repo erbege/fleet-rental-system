@@ -69,7 +69,7 @@ export function ActivateBookingModal({ rental, onClose, onActivated }: ActivateB
       <form
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-3 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-surface-container pb-2.5">
           <div>
@@ -81,6 +81,7 @@ export function ActivateBookingModal({ rental, onClose, onActivated }: ActivateB
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup modal aktivasi booking"
             className="rounded p-1 text-on-surface-variant hover:bg-surface-container"
           >
             <X className="h-4 w-4" />

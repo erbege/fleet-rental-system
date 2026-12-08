@@ -52,7 +52,7 @@ export function InspectionDetailModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="scrollbar-auto max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
+        className="scrollbar-auto max-h-[92dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-surface-container pb-3">
@@ -95,7 +95,7 @@ export function InspectionDetailModal({
         </div>
 
         {/* Metadata & Telemetry Cards */}
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-surface-container bg-surface-container-low p-3">
             <span className="label-caps flex items-center gap-1 text-[10px] text-on-surface-variant">
               <Calendar className="h-3 w-3 text-secondary" /> Tanggal Inspeksi
@@ -148,7 +148,7 @@ export function InspectionDetailModal({
           <h4 className="label-caps mb-2.5 text-on-surface-variant">
             Checklist Kondisi Fisik Armada
           </h4>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {checklistItems.map((item) => (
               <div
                 key={item.label}

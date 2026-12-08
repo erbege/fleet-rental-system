@@ -45,7 +45,7 @@ export function DepositReconciliationDetailModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
+        className="max-h-[92dvh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
       >
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-surface-container pb-3">
@@ -88,7 +88,7 @@ export function DepositReconciliationDetailModal({
         </div>
 
         {/* 1. Zero-Sum Conservation Ledger Cards */}
-        <div className="grid gap-2.5 sm:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-5">
           <div className="rounded-lg border border-surface-container bg-surface-container-low p-3">
             <span className="label-caps text-[10px] text-on-surface-variant">Deposit Awal</span>
             <p className="mt-1 font-telemetry text-sm font-bold text-on-surface">
@@ -122,7 +122,7 @@ export function DepositReconciliationDetailModal({
         </div>
 
         {/* 2. Jejak Waktu Audit */}
-        <div className="grid gap-2 rounded-lg border border-surface-container bg-surface-container-low/60 p-3 font-telemetry text-xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 rounded-lg border border-surface-container bg-surface-container-low/60 p-3 font-telemetry text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <span className="block text-[10px] uppercase text-on-surface-variant">Tgl Booking Dibuat</span>
             <strong className="text-on-surface">{formatAuditDateTime(item.created_at)}</strong>
@@ -150,7 +150,7 @@ export function DepositReconciliationDetailModal({
         </div>
 
         {/* 3. Bukti Lintas-Modul: Inspeksi Garasi & Tagihan Terkait */}
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="space-y-2 rounded-lg border border-surface-container p-3 text-xs">
             <div className="flex items-center gap-1.5 border-b border-surface-container pb-1.5 font-bold uppercase text-on-surface-variant">
               <ClipboardCheck className="h-3.5 w-3.5 text-secondary" /> Hasil Inspeksi Garasi
@@ -250,7 +250,7 @@ export function DepositReconciliationDetailModal({
               Belum ada mutasi tercatat pada buku deposit untuk kontrak ini.
             </p>
           ) : (
-            <table className="w-full text-left text-xs">
+            <table className="card-table w-full text-left text-xs">
               <thead className="border-b border-surface-container bg-surface-container-low/50">
                 <tr>
                   <th className="label-caps px-3 py-1.5 text-on-surface-variant">Waktu</th>

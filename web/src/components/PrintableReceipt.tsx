@@ -60,10 +60,10 @@ export function PrintableReceiptModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border border-outline-variant/50 bg-surface-container-lowest shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-4xl flex-col rounded-xl border border-outline-variant/50 bg-surface-container-lowest shadow-2xl"
       >
         {/* Modal Header (Hidden on print) */}
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-surface-container bg-surface-container-low px-5 py-3">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-surface-container bg-surface-container-low px-3 py-3 sm:px-5">
           <div>
             <p className="label-caps text-on-surface-variant">
               Multi-Printer Receipt Preview • {receipt.rental_code}
@@ -97,6 +97,7 @@ export function PrintableReceiptModal({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Tutup pratinjau struk"
               className="rounded p-1 text-on-surface-variant hover:bg-surface-container"
             >
               <X className="h-4 w-4" />
@@ -105,7 +106,7 @@ export function PrintableReceiptModal({
         </div>
 
         {/* Receipt Paper Preview */}
-        <div className="flex-1 overflow-auto bg-slate-200/70 p-6 dark:bg-slate-900/60">
+        <div className="flex-1 overflow-auto bg-slate-200/70 p-3 dark:bg-slate-900/60 sm:p-6">
           <div
             id="print-receipt-area"
             className={`mx-auto bg-white p-4 text-black shadow-md ${containerWidthClass} ${

@@ -233,8 +233,8 @@ export function FinanceView({
   };
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">
             Atomic Accounting &amp; Idempotency Ledger
@@ -249,8 +249,8 @@ export function FinanceView({
             </p>
           )}
         </div>
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded border border-outline-variant bg-surface-container-lowest p-0.5 text-xs font-semibold">
+        <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="inline-flex max-w-full overflow-x-auto whitespace-nowrap rounded border border-outline-variant bg-surface-container-lowest p-0.5 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setActiveTab('pnl')}
@@ -366,7 +366,7 @@ export function FinanceView({
       {showForm && (
         <form
           onSubmit={handleCreateTransaction}
-          className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-6"
+          className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-6"
         >
           <select
             value={type}
@@ -439,7 +439,7 @@ export function FinanceView({
       )}
 
       {/* Summary Stat Cards */}
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4 shadow-sm">
           <span className="label-caps text-on-surface-variant">Pemasukan Terealisasi (Paid)</span>
           <p className="mt-2 font-telemetry text-2xl font-bold text-on-tertiary-container">
@@ -475,7 +475,7 @@ export function FinanceView({
           <h2 className="label-caps mb-3 text-on-surface-variant">
             Rekap Pemasukan &amp; Beban per Kategori
           </h2>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {activeReport.by_category.map((cat) => (
               <button
                 key={`${cat.type}-${cat.category}`}
@@ -517,7 +517,7 @@ export function FinanceView({
           </span>
         </div>
         <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full card-table text-left text-sm">
           <thead className="border-b border-surface-container bg-surface-container-low/50">
             <tr>
               <th className="label-caps whitespace-nowrap px-4 py-2 text-on-surface-variant">Plat Nomor</th>
@@ -675,7 +675,7 @@ export function FinanceView({
           </div>
         </div>
         <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full card-table text-left text-sm">
           <thead className="border-b border-surface-container bg-surface-container-low/50">
             <tr>
               <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode</th>
@@ -755,7 +755,7 @@ export function FinanceView({
                     )}
                   </div>
                 </td>
-                <td className="min-w-[140px] max-w-[230px] px-3 py-2.5 text-xs leading-snug text-on-surface-variant">
+                <td className="px-3 py-2.5 text-xs leading-snug text-on-surface-variant lg:min-w-[140px] lg:max-w-[230px]">
                   {trx.notes ?? '-'}
                 </td>
                 <td

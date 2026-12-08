@@ -526,9 +526,9 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
   const calculatedRentalTotal = quote?.total_amount ?? 0;
 
   return (
-    <div className="p-6">
+    <div className="p-3 sm:p-5 lg:p-6">
       <div className="no-print space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="label-caps text-on-surface-variant">
               Multi-Service POS Checkout &amp; Receipt ({company?.company_name ?? 'AutoFleet.IQ'})
@@ -554,7 +554,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: Multi-Service POS Checkout Form */}
           <form
             onSubmit={handleCheckoutAndPrint}
@@ -690,7 +690,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                     ))}
                   </div>
 
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       disabled={servicePackage === 'all_in'}
@@ -745,7 +745,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                 )}
 
                 {/* Durasi & Garasi */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="label-caps mb-1 block text-on-surface-variant">
                       Satuan Durasi
@@ -778,7 +778,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                 </div>
 
                 {garages.length > 0 && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="label-caps mb-1 block text-on-surface-variant">
                         Garasi Ambil
@@ -815,7 +815,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                 )}
 
                 {/* Penyewa */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="label-caps mb-1 block text-on-surface-variant">
                       Nama Penyewa / Perusahaan
@@ -865,7 +865,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                 </div>
 
                 {/* Skema Tagihan & Addons */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <div>
                     <label className="label-caps mb-1 block text-on-surface-variant">
                       Skema Tagihan
@@ -971,7 +971,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                 {(billingCycle !== 'prepaid' ||
                   servicePackage === 'tour' ||
                   servicePackage === 'shuttle_project') && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="label-caps mb-1 block text-on-surface-variant">
                         Ref. PO / Proyek
@@ -1059,7 +1059,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
                       Sekaligus Serahkan Uang Jalan / e-Toll / MyPertamina
                     </label>
                     {issueAdvanceNow && (
-                      <div className="grid grid-cols-2 gap-2 pt-1">
+                      <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
                         <div>
                           <span className="label-caps text-[10px] text-on-surface-variant">
                             Kas Tunai (Rp)
@@ -1229,7 +1229,7 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full card-table text-left text-sm">
                 <thead className="border-b border-surface-container bg-surface-container-low/50">
                   <tr>
                     <th className="label-caps whitespace-nowrap px-2.5 py-2 text-on-surface-variant">

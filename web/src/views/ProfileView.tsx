@@ -49,7 +49,7 @@ export function ProfileView({ user, onUserUpdated }: ProfileViewProps) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
+    <div className="mx-auto max-w-4xl space-y-6 p-3 sm:p-5 lg:p-6">
       <div>
         <span className="label-caps text-on-surface-variant">Account Security</span>
         <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
@@ -57,7 +57,7 @@ export function ProfileView({ user, onUserUpdated }: ProfileViewProps) {
         </h1>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <form
           onSubmit={handleProfileSubmit}
           className="space-y-3 rounded-lg border border-surface-container bg-surface-container-lowest p-5"

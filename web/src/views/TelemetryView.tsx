@@ -70,6 +70,7 @@ export function TelemetryView({
     () => localStorage.getItem('fleet_telemetry_list_collapsed') === 'true'
   );
   const [internalSelectedId, setInternalSelectedId] = useState<number | null>(null);
+  const [mobileView, setMobileView] = useState<'list' | 'map'>('map');
   const [cutOffTarget, setCutOffTarget] = useState<Vehicle | null>(null);
 
   // Route Replay state
@@ -376,7 +377,7 @@ export function TelemetryView({
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col p-2 lg:p-6">
       {/* Top 5-Column Telemetry Metrics Bar */}
       <section className="grid grid-cols-2 gap-2 border-b border-surface-container bg-surface-container-low p-2 md:grid-cols-5">
         <div className="flex flex-col rounded bg-surface-container-lowest p-2.5 shadow-sm">
@@ -467,13 +468,86 @@ export function TelemetryView({
         </button>
       </section>
 
+      {/* Mobile compact unit strip + view switcher (Map visible by default) */}
+      <div
+        className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 flex flex-col gap-1.5 border-b border-surface-container bg-surface/95 p-2 backdrop-blur lg:hidden"
+        aria-label="Navigasi unit mobile"
+      >
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+            {(
+              [
+                ['all', `All (${vehicles.length})`],
+                ['moving', `Live (${movingCount})`],
+                ['idle', 'Idle'],
+                ['alert', `Alert (${alerts.length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`label-caps shrink-0 rounded px-2 py-1 text-[10px] transition-colors ${
+                  filter === key
+                    ? 'bg-primary-container text-on-primary'
+                    : key === 'alert'
+                      ? 'bg-surface-container text-error'
+                      : 'bg-surface-container text-on-surface-variant'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileView((v) => (v === 'map' ? 'list' : 'map'))}
+            className="shrink-0 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-semibold text-on-surface"
+          >
+            {mobileView === 'map' ? 'List Lengkap' : 'Lihat Peta'}
+          </button>
+        </div>
+
+        {mobileView === 'map' && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {filtered.map((v) => {
+              const isSelected = selectedVehicle?.id === v.id;
+              const hasAlert = v.engine_cut_off_active || (v.alerts?.length ?? 0) > 0;
+              const dotColor = hasAlert
+                ? 'bg-error'
+                : v.last_speed_kmh >= 5
+                  ? 'bg-on-tertiary-container'
+                  : v.status === 'in_garage'
+                    ? 'bg-outline-variant'
+                    : 'bg-secondary';
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => selectVehicle(v.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-telemetry text-[11px] font-bold transition-colors ${
+                    isSelected
+                      ? 'border-secondary bg-secondary/10 text-secondary'
+                      : 'border-outline-variant/60 bg-surface-container-lowest text-on-surface'
+                  }`}
+                >
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
+                  <span>{v.plate_number}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* 3-Column Split Telemetry Deck */}
-      <div className="flex min-h-[540px] flex-col overflow-hidden bg-surface lg:h-[calc(100vh-11.5rem)] lg:flex-row">
+      <div className="flex flex-col overflow-hidden bg-surface lg:h-[calc(100vh-11.5rem)] lg:flex-row">
         {/* Left Column: Live Fleet Stream (Collapsible) */}
         <div
           className={`flex shrink-0 flex-col border-r border-surface-container bg-surface-container-low transition-all duration-200 ${
             fleetListCollapsed ? 'w-full lg:w-28' : 'w-full lg:w-72'
-          }`}
+          } ${mobileView === 'map' ? 'hidden lg:flex' : 'flex'}`}
         >
           <div
             className={`flex items-center border-b border-surface-container bg-surface-container-lowest p-1.5 ${
@@ -591,7 +665,11 @@ export function TelemetryView({
         </div>
 
         {/* Center Column: Interactive Map */}
-        <div className="relative min-w-0 flex-1 bg-surface-container-highest">
+        <div
+          className={`relative min-w-0 flex-1 bg-surface-container-highest ${
+            mobileView === 'list' ? 'hidden lg:block' : 'block'
+          }`}
+        >
           <LiveMap
             vehicles={vehicles}
             selectedVehicle={selectedVehicle}
@@ -640,9 +718,10 @@ export function TelemetryView({
           )}
         </div>
 
-        {/* Right Column: Telemetry Inspector (Only shown when a fleet unit is selected) */}
+        {/* Right Column: Telemetry Inspector (Bottom sheet on mobile, side panel on desktop) */}
         {selectedVehicle && (
-          <div className="flex w-full shrink-0 flex-col overflow-y-auto border-l border-surface-container bg-surface-container-lowest lg:w-96">
+          <div className="fixed inset-x-0 bottom-0 top-auto z-[950] flex max-h-[82dvh] w-full shrink-0 flex-col overflow-y-auto rounded-t-2xl border-t border-outline-variant/50 bg-surface-container-lowest pb-[env(safe-area-inset-bottom)] shadow-2xl lg:static lg:inset-auto lg:z-auto lg:max-h-none lg:w-96 lg:rounded-none lg:border-t-0 lg:border-l lg:border-surface-container lg:pb-0">
+            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-outline-variant/60 lg:hidden" />
             <div className="flex items-center justify-between border-b border-surface-container bg-surface-container-low p-3">
               <div>
                 <span className="label-caps text-on-surface-variant">Telemetry Inspector</span>
@@ -958,7 +1037,7 @@ export function TelemetryView({
                         placeholder="Cari alamat / lokasi (mis: Bandara Soetta)..."
                         value={placeQuery}
                         onChange={(e) => setPlaceQuery(e.target.value)}
-                        className="h-8 w-full rounded border border-outline-variant bg-white pl-7 pr-2 text-xs text-on-surface"
+                        className="h-8 w-full rounded border border-outline-variant bg-surface-container-lowest pl-7 pr-2 text-xs text-on-surface"
                       />
                       {searchingPlace && (
                         <span className="absolute right-2 top-2 text-[10px] text-on-surface-variant">
@@ -966,7 +1045,7 @@ export function TelemetryView({
                         </span>
                       )}
                       {placeResults.length > 0 && (
-                        <div className="absolute left-0 right-0 top-9 z-20 max-h-44 overflow-y-auto rounded border border-outline-variant bg-white shadow-lg">
+                        <div className="absolute left-0 right-0 top-9 z-20 max-h-44 overflow-y-auto rounded border border-outline-variant bg-surface-container-lowest shadow-lg">
                           {placeResults.map((place, idx) => (
                             <button
                               key={`${place.lat}-${place.lng}-${idx}`}
@@ -999,7 +1078,7 @@ export function TelemetryView({
                         className={`flex items-center justify-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold transition-colors ${
                           isPickingGeofence
                             ? 'border-secondary bg-secondary text-white'
-                            : 'border-outline-variant bg-white text-on-surface hover:bg-surface-container'
+                            : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
                         }`}
                       >
                         <Crosshair className="h-3 w-3" />
@@ -1014,7 +1093,7 @@ export function TelemetryView({
                           setFenceLng(lng);
                           setFocusCoords({ lat, lng, zoom: 13 });
                         }}
-                        className="flex items-center justify-center gap-1 rounded border border-outline-variant bg-white px-2 py-1 text-[11px] font-semibold text-on-surface hover:bg-surface-container"
+                        className="flex items-center justify-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-[11px] font-semibold text-on-surface hover:bg-surface-container"
                       >
                         <Navigation className="h-3 w-3 text-secondary" />
                         Posisi Unit
@@ -1035,7 +1114,7 @@ export function TelemetryView({
                       value={fenceName}
                       onChange={(e) => setFenceName(e.target.value)}
                       required
-                      className="h-8 w-full rounded border border-outline-variant bg-white px-2 text-xs"
+                      className="h-8 w-full rounded border border-outline-variant bg-surface-container-lowest px-2 text-xs"
                     />
 
                     {/* Radius Slider + Preset + Input */}
@@ -1064,7 +1143,7 @@ export function TelemetryView({
                             className={`rounded px-1.5 py-0.5 font-telemetry text-[10px] font-semibold ${
                               fenceRadius === preset
                                 ? 'bg-secondary text-white'
-                                : 'bg-white text-on-surface-variant hover:bg-surface-container'
+                                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container'
                             }`}
                           >
                             {preset >= 1000 ? `${preset / 1000}km` : `${preset}m`}
@@ -1080,7 +1159,7 @@ export function TelemetryView({
                         step={500}
                         value={fenceRadius}
                         onChange={(e) => setFenceRadius(Number(e.target.value))}
-                        className="h-8 flex-1 rounded border border-outline-variant bg-white px-2 font-telemetry text-xs"
+                        className="h-8 flex-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-telemetry text-xs"
                         title="Radius (meter)"
                       />
                       <button
@@ -1144,7 +1223,7 @@ export function TelemetryView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
+            className="max-h-[90dvh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-surface-container pb-2.5">
               <div>
@@ -1165,7 +1244,7 @@ export function TelemetryView({
             {editFence && (
               <form
                 onSubmit={handleSaveEditGeofence}
-                className="grid gap-2.5 rounded-lg border border-secondary/30 bg-surface-container-low p-3 sm:grid-cols-2"
+                className="grid grid-cols-1 gap-2.5 rounded-lg border border-secondary/30 bg-surface-container-low p-3 sm:grid-cols-2"
               >
                 <div>
                   <label className="label-caps mb-1 block text-on-surface-variant">Nama Zona</label>
@@ -1253,7 +1332,7 @@ export function TelemetryView({
             )}
 
             <div className="overflow-x-auto rounded-lg border border-surface-container">
-              <table className="w-full text-left text-xs">
+              <table className="w-full card-table text-left text-xs">
                 <thead className="border-b border-surface-container bg-surface-container-low">
                   <tr>
                     <th className="label-caps px-3 py-2 text-on-surface-variant">Zona</th>

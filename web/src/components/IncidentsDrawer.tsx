@@ -99,7 +99,7 @@ export function IncidentsDrawer({
               <select
                 value={vehicleId || defaultVehicleId || vehicles[0]?.id}
                 onChange={(e) => setVehicleId(Number(e.target.value))}
-                className="h-8 w-full rounded border border-outline-variant bg-white px-2 text-xs"
+                className="h-8 w-full rounded border border-outline-variant bg-surface-container-lowest px-2 text-xs"
               >
                 {vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -111,7 +111,7 @@ export function IncidentsDrawer({
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as VehicleIncident['type'])}
-                  className="h-8 rounded border border-outline-variant bg-white px-2 text-xs"
+                  className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 text-xs"
                 >
                   <option value="breakdown">Mogok / Mesin Mati</option>
                   <option value="accident">Kecelakaan</option>
@@ -121,7 +121,7 @@ export function IncidentsDrawer({
                 <select
                   value={severity}
                   onChange={(e) => setSeverity(e.target.value as VehicleIncident['severity'])}
-                  className="h-8 rounded border border-outline-variant bg-white px-2 text-xs"
+                  className="h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 text-xs"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -136,7 +136,7 @@ export function IncidentsDrawer({
                 required
                 minLength={5}
                 placeholder="Kronologi & lokasi kejadian..."
-                className="w-full rounded border border-outline-variant bg-white p-2 text-xs"
+                className="w-full rounded border border-outline-variant bg-surface-container-lowest p-2 text-xs"
               />
               <ImageUploadField
                 multiple
@@ -149,7 +149,7 @@ export function IncidentsDrawer({
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="rounded border border-outline-variant bg-white px-2.5 py-1 text-xs font-semibold"
+                  className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs font-semibold"
                 >
                   Batal
                 </button>
@@ -216,7 +216,7 @@ export function IncidentsDrawer({
                       <button
                         type="button"
                         onClick={() => handleStatusChange(inc.id, 'rescue_dispatched')}
-                        className="rounded border border-outline-variant bg-white px-2 py-0.5 text-[11px] font-semibold hover:bg-surface-container"
+                        className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-0.5 text-[11px] font-semibold hover:bg-surface-container"
                       >
                         Kirim Petugas
                       </button>

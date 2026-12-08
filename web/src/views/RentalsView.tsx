@@ -421,8 +421,8 @@ export function RentalsView({
   };
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">
             AES-256 PII Encryption &amp; Role Masking
@@ -538,7 +538,7 @@ export function RentalsView({
           />
         </div>
         <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full card-table text-left text-sm">
           <thead className="border-b border-surface-container bg-surface-container-low">
             <tr>
               <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode Sewa</th>
@@ -658,7 +658,7 @@ export function RentalsView({
                     : 'Masked'}
                 </td>
                 <td className="px-3 py-2.5 text-right">
-                  <div className="inline-flex max-w-[235px] flex-wrap items-center justify-end gap-1">
+                  <div className="inline-flex max-w-full flex-wrap items-center justify-end gap-1 lg:max-w-[235px]">
                     <button
                       type="button"
                       onClick={() => openDetail(r.id)}
@@ -812,7 +812,7 @@ export function RentalsView({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">
                   Denda Lambat
@@ -950,7 +950,7 @@ export function RentalsView({
 
             {(settleRental.deposit_amount ?? 0) > 0 &&
               (depositAction !== 'hold_for_inspection' || settlementMode === 'pay_now') && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="label-caps mb-1 block text-on-surface-variant">
                     Metode Pembayaran / Refund
@@ -1023,7 +1023,7 @@ export function RentalsView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
+            className="max-h-[90dvh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-surface-container pb-2.5">
               <div>
@@ -1043,7 +1043,7 @@ export function RentalsView({
               </button>
             </div>
 
-            <div className="grid gap-2 rounded bg-surface-container-low p-3 text-xs sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 rounded bg-surface-container-low p-3 text-xs sm:grid-cols-2">
               <p>
                 <span className="text-on-surface-variant">Penyewa:</span>{' '}
                 <strong>{detailRental.customer_name}</strong>
@@ -1127,7 +1127,7 @@ export function RentalsView({
                 <div className="border-b border-surface-container bg-surface-container-low px-3 py-1.5 text-[11px] font-bold uppercase text-on-surface-variant">
                   Rincian Item Layanan
                 </div>
-                <table className="w-full text-left text-xs">
+                <table className="card-table w-full text-left text-xs">
                   <thead className="border-b border-surface-container bg-surface-container-low/50">
                     <tr>
                       <th className="px-3 py-1.5 text-on-surface-variant">Deskripsi</th>
@@ -1483,7 +1483,7 @@ export function RentalsView({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">
                   Kas Tunai (Rp)
@@ -1623,7 +1623,7 @@ export function RentalsView({
               </button>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {editRental.status === 'reserved' && (
                 <div>
                   <label className="label-caps mb-1 block text-on-surface-variant">

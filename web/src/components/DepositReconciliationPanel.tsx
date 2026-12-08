@@ -126,7 +126,7 @@ export function DepositReconciliationPanel({
   return (
     <div className="space-y-4">
       {/* Escrow Summary KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4 shadow-sm">
           <span className="label-caps text-on-surface-variant">Saldo Escrow Ditahan (Liabilitas)</span>
           <p className="mt-2 font-telemetry text-xl font-bold text-on-surface">
@@ -208,7 +208,7 @@ export function DepositReconciliationPanel({
 
       {/* Reconciliation Table */}
       <div className="overflow-x-auto rounded-lg border border-surface-container bg-surface-container-lowest">
-        <table className="w-full text-left text-sm">
+        <table className="card-table w-full text-left text-sm">
           <thead className="border-b border-surface-container bg-surface-container-low">
             <tr>
               <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kontrak &amp; Penyewa</th>
@@ -271,7 +271,7 @@ export function DepositReconciliationPanel({
                       </div>
                     )}
                   </td>
-                  <td className="max-w-[210px] px-3 py-2.5 text-xs">
+                  <td className="px-3 py-2.5 text-xs lg:max-w-[210px]">
                     <div className="truncate font-telemetry font-semibold text-on-surface" title={`${item.vehicle?.plate_number ?? '-'} — ${item.vehicle?.brand ?? ''} ${item.vehicle?.model ?? ''}`}>
                       {item.vehicle?.plate_number ?? '-'} — {item.vehicle?.brand} {item.vehicle?.model}
                     </div>
@@ -371,7 +371,7 @@ export function DepositReconciliationPanel({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSubmit}
-            className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
+            className="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-surface-container pb-2.5">
               <div>
@@ -451,7 +451,7 @@ export function DepositReconciliationPanel({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">
                   Dipotong / Apply (Rp)
@@ -515,7 +515,7 @@ export function DepositReconciliationPanel({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {applyAmount > 0 && (
                 <div>
                   <label className="label-caps mb-1 block text-on-surface-variant">

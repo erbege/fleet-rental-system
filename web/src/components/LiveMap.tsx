@@ -100,17 +100,22 @@ export function LiveMap({
     map.on('click', handleMapClick);
     syncFromCenter();
 
+    const syncSize = () => {
+      mapRef.current?.invalidateSize({ animate: false, pan: false });
+    };
+    window.requestAnimationFrame(syncSize);
+    const initTimer = window.setTimeout(syncSize, 150);
+
     let resizeTimer: number | null = null;
     const observer = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false, pan: false });
+      syncSize();
       if (resizeTimer) window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        mapRef.current?.invalidateSize({ animate: false, pan: false });
-      }, 240);
+      resizeTimer = window.setTimeout(syncSize, 240);
     });
     observer.observe(containerRef.current);
 
     return () => {
+      window.clearTimeout(initTimer);
       if (resizeTimer) window.clearTimeout(resizeTimer);
       map.off('mousemove', handleMouseMove);
       map.off('mouseout', syncFromCenter);
@@ -344,11 +349,11 @@ export function LiveMap({
 
   return (
     <div
-      className={`relative z-0 h-full min-h-[460px] w-full ${
+      className={`relative z-0 flex h-[420px] w-full flex-col sm:h-[480px] lg:h-full lg:min-h-[460px] ${
         isPickingGeofence ? '[&_.leaflet-container]:!cursor-crosshair' : ''
       }`}
     >
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="min-h-[420px] w-full flex-1 lg:min-h-[460px]" />
 
       {isPickingGeofence && (
         <div className="pointer-events-none absolute left-1/2 top-3 z-[400] flex -translate-x-1/2 items-center gap-2 rounded-full border border-secondary/40 bg-primary-slate/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md">
@@ -381,8 +386,8 @@ export function LiveMap({
         </button>
       </div>
 
-      {/* Bottom-Left Avionics Coordinate Bar */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded bg-surface-container-lowest/90 px-2.5 py-1 font-telemetry text-[11px] text-on-surface-variant shadow backdrop-blur-md">
+      {/* Bottom-Left Avionics Coordinate Bar (Desktop only) */}
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] hidden flex-wrap items-center gap-3 rounded bg-surface-container-lowest/90 px-2.5 py-1 font-telemetry text-[11px] text-on-surface-variant shadow backdrop-blur-md lg:flex">
         <span>
           CURSOR: <strong className="text-on-surface">{formattedCoordText}</strong>
         </span>

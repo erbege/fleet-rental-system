@@ -359,8 +359,8 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
   };
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">
             Gatekeeper Checklist &amp; Maintenance Work Orders
@@ -370,7 +370,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
           </h1>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded bg-surface-container-low p-1">
+        <div className="flex w-full items-center gap-1.5 overflow-x-auto whitespace-nowrap rounded bg-surface-container-low p-1 sm:w-auto">
           {(
             [
               ['inspections', `Antrean Inspeksi (${queueVehicles.length})`],
@@ -421,7 +421,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                 Tidak ada unit yang sedang menunggu di garasi.
               </p>
             ) : (
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {queueVehicles.map((v) => (
                   <div
                     key={v.id}
@@ -457,12 +457,12 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
           {showInspectForm && (
             <form
               onSubmit={handleCreateInspection}
-              className="grid gap-3 rounded-lg border border-secondary/30 bg-surface-container-lowest p-4 md:grid-cols-4"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-secondary/30 bg-surface-container-lowest p-4 md:grid-cols-4"
             >
               <select
                 value={insVehicleId}
                 onChange={(e) => setInsVehicleId(Number(e.target.value))}
-                className="h-9 rounded border border-outline-variant px-2 text-xs"
+                className="h-9 w-full min-w-0 truncate rounded border border-outline-variant px-2 text-xs"
               >
                 {vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -473,7 +473,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
               <select
                 value={insType}
                 onChange={(e) => setInsType(e.target.value as 'post_rental' | 'pre_rental' | 'periodic')}
-                className="h-9 rounded border border-outline-variant px-2 text-xs"
+                className="h-9 w-full min-w-0 truncate rounded border border-outline-variant px-2 text-xs"
               >
                 <option value="post_rental">Inspeksi Pasca-Sewa</option>
                 <option value="pre_rental">Inspeksi Pra-Sewa</option>
@@ -665,7 +665,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
               />
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full card-table text-left text-sm">
               <thead className="border-b border-surface-container bg-surface-container-low">
                 <tr>
                   <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode</th>
@@ -777,7 +777,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
           {showWoForm && (
             <form
               onSubmit={handleCreateWorkOrder}
-              className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-3"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-3"
             >
               <select
                 value={newWoVehicleId}
@@ -919,7 +919,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
               />
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full card-table text-left text-sm">
               <thead className="border-b border-surface-container bg-surface-container-low">
                 <tr>
                   <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode WO</th>
@@ -1105,7 +1105,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
             </div>
           ) : (
             auditData && (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4">
                 <h3 className="label-caps mb-3 text-on-surface-variant">
                   Riwayat Inspeksi ({auditData.inspections.length})
@@ -1170,7 +1170,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
                 <h3 className="label-caps mb-3 text-on-surface-variant">
                   Log Transisi Status Armada ({auditData.status_logs.length})
                 </h3>
-                <div className="grid gap-2 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {auditData.status_logs.map((sl) => (
                     <div
                       key={sl.id}
@@ -1345,7 +1345,7 @@ export function GarageView({ vehicles, searchQuery = '', onRefresh }: GarageView
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">Bengkel / Vendor</label>
                 <input

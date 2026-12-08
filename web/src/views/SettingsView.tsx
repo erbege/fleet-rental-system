@@ -159,8 +159,8 @@ export function SettingsView() {
   };
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">
             Global Configuration • Owner / Administrator Only
@@ -189,7 +189,7 @@ export function SettingsView() {
           </h2>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
             <label className="label-caps mb-1 block text-on-surface-variant">Nama Perusahaan</label>
             <input
@@ -393,7 +393,7 @@ export function SettingsView() {
           </button>
         </div>
 
-        <form onSubmit={handleAddGarage} className="grid gap-3 md:grid-cols-6">
+        <form onSubmit={handleAddGarage} className="grid grid-cols-1 gap-3 md:grid-cols-6">
           <input
             type="text"
             placeholder="Kode (GAR-JKT)"
@@ -454,7 +454,7 @@ export function SettingsView() {
         </form>
 
         <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full card-table text-left text-sm">
           <thead className="border-b border-surface-container bg-surface-container-low">
             <tr>
               <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Kode</th>
@@ -533,7 +533,7 @@ export function SettingsView() {
               </button>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-caps mb-1 block text-on-surface-variant">Kode Lokasi</label>
                 <input

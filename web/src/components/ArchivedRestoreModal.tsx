@@ -119,7 +119,7 @@ export function ArchivedRestoreModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-xl"
+        className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-surface-container px-5 py-3.5">
           <div className="flex items-center gap-2">
@@ -130,6 +130,7 @@ export function ArchivedRestoreModal({
             type="button"
             onClick={onClose}
             className="rounded p-1 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            aria-label="Tutup modal arsip"
             title="Tutup"
           >
             <X className="h-4 w-4" />

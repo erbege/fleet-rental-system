@@ -116,9 +116,13 @@ export function PaginationBar({
             <span className="hidden sm:inline">Prev</span>
           </button>
 
+          <span className="inline-flex h-8 items-center px-2 font-telemetry text-xs font-semibold text-on-surface sm:hidden">
+            Hal {page} / {Math.max(1, lastPage)}
+          </span>
+
           {pages.map((entry, idx) =>
             entry === 'ellipsis' ? (
-              <span key={`e-${idx}`} className="px-1.5 text-outline">
+              <span key={`e-${idx}`} className="hidden px-1.5 text-outline sm:inline">
                 ...
               </span>
             ) : (
@@ -126,7 +130,7 @@ export function PaginationBar({
                 key={entry}
                 type="button"
                 onClick={() => onPageChange(entry)}
-                className={`h-7 min-w-7 rounded border px-2 font-telemetry text-xs font-semibold ${
+                className={`hidden h-7 min-w-7 rounded border px-2 font-telemetry text-xs font-semibold sm:inline-flex sm:items-center sm:justify-center ${
                   entry === page
                     ? 'border-primary-slate bg-primary-slate text-white'
                     : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'

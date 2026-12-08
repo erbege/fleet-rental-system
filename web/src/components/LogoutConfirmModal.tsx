@@ -26,6 +26,7 @@ export function LogoutConfirmModal({ open, onCancel, onConfirm }: LogoutConfirmM
           <button
             type="button"
             onClick={onCancel}
+            aria-label="Tutup konfirmasi logout"
             className="rounded p-1 text-on-surface-variant hover:bg-surface-container"
           >
             <X className="h-4 w-4" />

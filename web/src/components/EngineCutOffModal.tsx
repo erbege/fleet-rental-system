@@ -48,7 +48,7 @@ export function EngineCutOffModal({ vehicle, onClose, onSuccess }: EngineCutOffM
 
   return (
     <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-primary-slate/60 p-4 backdrop-blur-[4px]">
-      <div className="w-full max-w-md rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-[0_20px_25px_-5px_rgba(15,23,42,0.2),0_8px_10px_-6px_rgba(15,23,42,0.1)]">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-[0_20px_25px_-5px_rgba(15,23,42,0.2),0_8px_10px_-6px_rgba(15,23,42,0.1)]">
         <div className="mb-4 flex items-start justify-between border-b border-surface-container pb-3">
           <div className="flex items-center gap-2">
             {isRestore ? (
@@ -75,7 +75,7 @@ export function EngineCutOffModal({ vehicle, onClose, onSuccess }: EngineCutOffM
         {/* Phase 1: Telemetry Verification */}
         <div className="mb-4 rounded border border-surface-container bg-surface-container-low p-3">
           <p className="label-caps mb-1.5 text-on-surface-variant">Phase 1 — Telemetry Verification</p>
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
             <div>
               <span className="text-on-surface-variant">Unit:</span>{' '}
               <span className="font-telemetry font-bold text-on-surface">{vehicle.plate_number}</span>
@@ -103,7 +103,7 @@ export function EngineCutOffModal({ vehicle, onClose, onSuccess }: EngineCutOffM
           {!isRestore && (
             <div>
               <label className="label-caps mb-1 block text-on-surface-variant">Cut-Off Mode</label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
                   disabled={isMoving}

@@ -220,9 +220,9 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
   }, [executive]);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-3 sm:p-5 lg:p-6">
       {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">
             Executive Analytics &amp; Operational Insights
@@ -344,7 +344,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
       </div>
 
       {/* Sub-Tabs */}
-      <div className="no-print flex flex-wrap gap-1.5 border-b border-surface-container pb-3">
+      <div className="no-print flex flex-nowrap gap-1.5 overflow-x-auto border-b border-surface-container pb-3 lg:flex-wrap">
         {[
           { id: 'executive', label: '1. Ringkasan Eksekutif & Cashflow', icon: TrendingUp },
           { id: 'utilization', label: '2. Utilisasi & ROI Armada', icon: Gauge },
@@ -358,7 +358,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as ReportTab)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
                 active
                   ? 'bg-primary-slate text-white shadow-sm'
                   : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
@@ -374,7 +374,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
       {/* TAB 1: EXECUTIVE & CASHFLOW */}
       {activeTab === 'executive' && executive && (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4">
               <span className="label-caps text-on-surface-variant">Realized Revenue</span>
               <p className="mt-1 font-telemetry text-xl font-bold text-[#009668]">
@@ -428,7 +428,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
 
           {/* Actionable Insights Banner */}
           {executive.insights.length > 0 && (
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {executive.insights.map((ins, i) => (
                 <div
                   key={`${ins.title}-${i}`}
@@ -759,7 +759,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
           </div>
 
           {/* Package & Billing Cycle Breakdowns */}
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="overflow-hidden rounded-lg border border-surface-container bg-surface-container-lowest">
               <div className="border-b border-surface-container bg-surface-container-low px-4 py-3">
                 <h2 className="label-caps text-on-surface-variant">
@@ -767,7 +767,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full card-table text-left text-xs">
                   <thead className="border-b border-surface-container bg-surface-container-low/50">
                     <tr>
                       <th className="label-caps px-3 py-2 text-on-surface-variant">Paket</th>
@@ -803,7 +803,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full card-table text-left text-xs">
                   <thead className="border-b border-surface-container bg-surface-container-low/50">
                     <tr>
                       <th className="label-caps px-3 py-2 text-on-surface-variant">Skema</th>
@@ -838,7 +838,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
       {/* TAB 2: FLEET UTILIZATION & ROI */}
       {activeTab === 'utilization' && utilization && (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4">
               <span className="label-caps text-on-surface-variant">Total Armada Aktif</span>
               <p className="mt-1 font-telemetry text-xl font-bold text-on-surface">
@@ -875,7 +875,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
               </h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full card-table text-left text-xs">
                 <thead className="border-b border-surface-container bg-surface-container-low/50">
                   <tr>
                     <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Unit</th>
@@ -899,7 +899,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
                             {v.brand} {v.model}
                           </div>
                         </td>
-                        <td className="min-w-[170px] px-3 py-2.5">
+                        <td className="px-3 py-2.5 lg:min-w-[170px]">
                           <div className="flex h-2 w-full overflow-hidden rounded bg-surface-container">
                             <div
                               className="bg-secondary"
@@ -976,7 +976,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
       {/* TAB 3: AR AGING, RECURRING SCHEDULE & ESCROW */}
       {activeTab === 'ar_aging' && receivables && (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { key: 'not_due', title: 'Belum Jatuh Tempo', cls: 'text-secondary' },
               { key: 'days_1_7', title: 'Telat 1 – 7 Hari', cls: 'text-amber-600' },
@@ -1002,7 +1002,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
             })}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4">
               <span className="label-caps text-on-surface-variant">Collection Rate Postpaid</span>
               <p className="mt-1 font-telemetry text-xl font-bold text-[#009668]">
@@ -1095,7 +1095,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
               </div>
             )}
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full card-table text-left text-xs">
                 <thead className="border-b border-surface-container bg-surface-container-low/50">
                   <tr>
                     <th className="label-caps whitespace-nowrap px-3 py-2 text-on-surface-variant">Kontrak &amp; Unit</th>
@@ -1149,7 +1149,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
               </h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full card-table text-left text-xs">
                 <thead className="border-b border-surface-container bg-surface-container-low/50">
                   <tr>
                     <th className="label-caps whitespace-nowrap px-3 py-2 text-on-surface-variant">No. Invoice</th>
@@ -1234,7 +1234,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
       {/* TAB 4: OPERATIONS, SDM & TELEMETRY RISK */}
       {activeTab === 'operations' && operations && (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-surface-container bg-surface-container-lowest p-4">
               <span className="label-caps text-on-surface-variant">Realisasi Uang Jalan</span>
               <p className="mt-1 font-telemetry text-xl font-bold text-on-surface">
@@ -1276,7 +1276,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="overflow-hidden rounded-lg border border-surface-container bg-surface-container-lowest">
               <div className="flex items-center gap-2 border-b border-surface-container bg-surface-container-low px-4 py-3">
                 <Wallet className="h-4 w-4 text-secondary" />
@@ -1284,7 +1284,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
                   Rincian Biaya Perjalanan Supir &amp; Peringatan Telemetri
                 </h2>
               </div>
-              <div className="grid divide-y divide-surface-container sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="grid grid-cols-1 divide-y divide-surface-container sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                 <div className="p-4 space-y-2 text-xs">
                   <div className="label-caps text-[10px] text-on-surface-variant">Biaya Trip per Kategori</div>
                   {operations.driver_settlement.expenses_by_category.length === 0 ? (
@@ -1325,7 +1325,7 @@ export function ReportsView({ userRole, userPermissions, onRefresh }: ReportsVie
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full card-table text-left text-xs">
                   <thead className="border-b border-surface-container bg-surface-container-low/50">
                     <tr>
                       <th className="label-caps px-3 py-2 text-on-surface-variant">Unit</th>

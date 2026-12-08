@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Car, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import {
   api,
@@ -15,6 +15,8 @@ import {
   type VehicleIncident,
 } from './lib/api';
 import { Sidebar } from './components/Sidebar';
+import { MobileSidebar } from './components/MobileSidebar';
+import { MobileTableCards } from './components/MobileTableCards';
 import { TopBar } from './components/TopBar';
 import { AlertDrawer } from './components/AlertDrawer';
 import { IncidentsDrawer } from './components/IncidentsDrawer';
@@ -72,6 +74,7 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     () => localStorage.getItem('fleet_sidebar_collapsed') === 'true'
   );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [liveSync, setLiveSync] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
@@ -94,6 +97,12 @@ export function App() {
   const [serverUptimeLabel, setServerUptimeLabel] = useState<string | null>(null);
   const [uptimeStats, setUptimeStats] = useState<{ ok: number; total: number }>({ ok: 0, total: 0 });
   const tickInFlightRef = useRef(false);
+
+  const location = useLocation();
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -282,8 +291,10 @@ export function App() {
   const { stnkWarnings, overdueRentals } = collectOperationalWarnings(vehicles, rentals);
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface">
-      <div className="no-print">
+    <div className="min-h-screen overflow-x-clip bg-surface text-on-surface">
+      <MobileTableCards />
+
+      <div className="no-print hidden lg:block">
         <Sidebar
           user={user}
           unitCount={vehicles.length}
@@ -293,10 +304,18 @@ export function App() {
           serverUptimeLabel={serverUptimeLabel}
           serverProcessingMs={serverProcessingMs}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onNavigate={() => setMobileNavOpen(false)}
         />
       </div>
 
-      <div className={`transition-all duration-200 ${sidebarCollapsed ? 'pl-16' : 'pl-64'}`}>
+      <MobileSidebar
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        user={user}
+        onLogout={confirmLogout}
+      />
+
+      <div className={`transition-all duration-200 lg:pl-64 ${sidebarCollapsed ? 'lg:pl-16' : ''}`}>
         <div className="no-print">
           <TopBar
             user={user}
@@ -313,10 +332,11 @@ export function App() {
             onOpenAlerts={() => setAlertDrawerOpen(true)}
             onOpenIncidents={() => setIncidentDrawerOpen(true)}
             onRequestLogout={() => setLogoutModalOpen(true)}
+            onOpenMobileNav={() => setMobileNavOpen(true)}
           />
         </div>
 
-        <main className="min-h-screen bg-surface pt-16">
+        <main className="min-h-screen bg-surface pt-[calc(4rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)] lg:pb-0">
           <Suspense
             fallback={
               <div className="p-6 font-telemetry text-xs text-on-surface-variant">

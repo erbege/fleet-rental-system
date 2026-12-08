@@ -264,8 +264,8 @@ export function InventoryView({
   };
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="label-caps text-on-surface-variant">Fleet &amp; State Machine</span>
           <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
@@ -273,7 +273,7 @@ export function InventoryView({
           </h1>
         </div>
         {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => archivedVehicles.openModal()}
@@ -302,7 +302,7 @@ export function InventoryView({
       {showForm && (
         <form
           onSubmit={handleSaveVehicle}
-          className="grid gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-4"
+          className="grid grid-cols-1 gap-3 rounded-lg border border-surface-container bg-surface-container-lowest p-4 md:grid-cols-4"
         >
           <div className="md:col-span-4 flex items-center justify-between border-b border-surface-container pb-2">
             <span className="label-caps text-secondary">
@@ -478,7 +478,7 @@ export function InventoryView({
           />
         </div>
         <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full card-table text-left text-sm">
           <thead className="border-b border-surface-container bg-surface-container-low">
             <tr>
               <th className="label-caps whitespace-nowrap px-3 py-2.5 text-on-surface-variant">Plat Nomor</th>
@@ -635,7 +635,7 @@ export function InventoryView({
 
             {detailVehicle && (
               <div className="scrollbar-auto flex-1 space-y-4 overflow-y-auto p-4">
-                <div className="grid grid-cols-2 gap-2 rounded bg-surface-container-low p-3 text-xs">
+                <div className="grid grid-cols-1 gap-2 rounded bg-surface-container-low p-3 text-xs sm:grid-cols-2">
                   <div>
                     <span className="label-caps text-on-surface-variant">Model</span>
                     <p className="font-semibold text-on-surface">
@@ -781,7 +781,7 @@ export function InventoryView({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCheckpointSubmit}
-            className="scrollbar-auto max-h-[92vh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
+            className="scrollbar-auto max-h-[92dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3 border-b border-surface-container pb-3">
               <div>

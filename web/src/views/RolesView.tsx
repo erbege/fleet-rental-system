@@ -63,8 +63,8 @@ export function RolesView() {
   };
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 p-3 sm:p-5 lg:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <Shield className="h-6 w-6 text-secondary" />
           <div>
@@ -77,7 +77,7 @@ export function RolesView() {
           </div>
         </div>
 
-        <form onSubmit={handleCreateRole} className="flex gap-2">
+        <form onSubmit={handleCreateRole} className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input
             type="text"
             value={newRoleName}
@@ -107,7 +107,7 @@ export function RolesView() {
           Memuat role &amp; permission...
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {roles.map((role) => {
           const isLockedOwner = role.name === 'owner';
           return (
@@ -143,7 +143,7 @@ export function RolesView() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {permissions.map((perm) => {
                 const checked = isLockedOwner || role.permissions.includes(perm);
                 return (
