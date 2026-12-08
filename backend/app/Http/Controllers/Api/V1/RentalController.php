@@ -23,6 +23,7 @@ use App\Services\RecurringInvoiceService;
 use App\Services\RentalPricingService;
 use App\Services\ScheduleAvailabilityService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -1475,6 +1476,15 @@ class RentalController extends Controller
 
             $company = CompanySetting::first();
             $latestInvoice = $lockedRental->invoices->sortByDesc('id')->first();
+            $identityCardMasked = '********';
+            try {
+                $identityCard = $lockedRental->identity_card_number_encrypted;
+                if (is_string($identityCard) && $identityCard !== '') {
+                    $identityCardMasked = DataMasker::maskIdentity($identityCard);
+                }
+            } catch (DecryptException) {
+                $identityCardMasked = '********';
+            }
 
             return response()->json([
                 'receipt' => [
@@ -1482,7 +1492,7 @@ class RentalController extends Controller
                     'status' => $lockedRental->status,
                     'customer_name' => $lockedRental->customer_name,
                     'customer_phone_masked' => $lockedRental->customer_phone_masked,
-                    'identity_card_masked' => DataMasker::maskIdentity($lockedRental->identity_card_number_encrypted),
+                    'identity_card_masked' => $identityCardMasked,
                     'start_date' => $lockedRental->start_date?->toIso8601String(),
                     'end_date' => $lockedRental->end_date?->toIso8601String(),
                     'total_amount' => (float) $lockedRental->total_amount,

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\User;
 use App\Services\DataMasker;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +15,9 @@ class RentalResource extends JsonResource
         $user = $request->user();
         $canViewSensitive = $user && $user->checkPermissionTo('rentals.view_pii');
         $canViewFinancial = $user && $user->checkPermissionTo('rentals.view_financial');
+
+        $customerPhone = $this->safeDecrypt(fn () => $this->customer_phone_encrypted);
+        $identityCard = $this->safeDecrypt(fn () => $this->identity_card_number_encrypted);
 
         return [
             'id' => $this->id,
@@ -37,10 +41,10 @@ class RentalResource extends JsonResource
             }),
             'vehicle' => $this->whenLoaded('vehicle'),
             'customer_name' => $this->customer_name,
-            'customer_phone' => $canViewSensitive ? $this->customer_phone_encrypted : $this->customer_phone_masked,
+            'customer_phone' => $canViewSensitive ? ($customerPhone ?? $this->customer_phone_masked) : $this->customer_phone_masked,
             'identity_card_number' => $canViewSensitive
-                ? $this->identity_card_number_encrypted
-                : DataMasker::maskIdentity($this->identity_card_number_encrypted),
+                ? ($identityCard ?? '********')
+                : ($identityCard ? DataMasker::maskIdentity($identityCard) : '********'),
             'start_date' => $this->start_date?->toIso8601String(),
             'end_date' => $this->end_date?->toIso8601String(),
             'actual_return_date' => $this->actual_return_date?->toIso8601String(),
@@ -84,5 +88,16 @@ class RentalResource extends JsonResource
             'receipt_print_count' => $this->receipt_print_count ?? 0,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    private function safeDecrypt(callable $getter): ?string
+    {
+        try {
+            $value = $getter();
+
+            return is_string($value) && $value !== '' ? $value : null;
+        } catch (DecryptException) {
+            return null;
+        }
     }
 }

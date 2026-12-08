@@ -413,12 +413,20 @@ export function FrontOfficeView({ vehicles, rentals, onRefresh }: FrontOfficeVie
   ]);
 
   const triggerPrintReceipt = async (rentalId: number, fmt: PrinterFormat = printerFormat) => {
-    const res = await api.post(`/rentals/${rentalId}/print-receipt`, {
-      printer_format: fmt,
-    });
-    setActiveReceipt(res.data.receipt);
-    onRefresh();
-    void loadMasterOptions();
+    setError('');
+    try {
+      const res = await api.post(`/rentals/${rentalId}/print-receipt`, {
+        printer_format: fmt,
+      });
+      setActiveReceipt(res.data.receipt);
+      onRefresh();
+      void loadMasterOptions();
+    } catch (err: unknown) {
+      setError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+          'Gagal mencetak struk kontrak.'
+      );
+    }
   };
 
   const handleCheckoutAndPrint = async (e: FormEvent) => {
